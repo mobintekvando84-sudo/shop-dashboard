@@ -1,0 +1,170 @@
+/* تنظیمات کلی و فونت */
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap');
+
+/* این خط به مرورگر میگه که این سایت فقط حالت تیره داره */
+:root {
+    color-scheme: dark !important;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background-color: #1a1420; /* پس‌زمینه بنفش‌تیره‌ی ملایم */
+    font-family: 'Vazirmatn', tahoma, sans-serif;
+    color: #e5e5e5;
+    color-scheme: dark;
+}
+
+a { text-decoration: none; }
+
+/* هدر سایت */
+header {
+    background-color: #be185d;
+    color: white;
+    text-align: center;
+    padding: 20px;
+    margin-bottom: 30px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.4);
+    position: relative;
+}
+
+header h1 { font-size: 2rem; margin-bottom: 10px; }
+
+.cart-btn {
+    display: inline-block;
+    background: rgba(255,255,255,0.15);
+    color: white;
+    padding: 10px 25px;
+    border-radius: 20px;
+    margin-top: 15px;
+    transition: background 0.3s;
+}
+
+.cart-btn:hover { background: rgba(255,255,255,0.3); }
+
+/* شبکه نمایش محصولات */
+.products-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 25px;
+    padding: 20px;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+/* کارت محصول */
+.product-card {
+    background: #261e2c;
+    border-radius: 15px;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+    transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.product-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+}
+
+.product-card img {
+    width: 100%;
+    height: 200px;
+    object-fit: cover;
+    border-radius: 10px;
+    margin-bottom: 15px;
+}
+
+.product-card h3 { color: #f472b6; margin-bottom: 10px; }
+.product-card .price { font-weight: bold; color: #cbd5e0; margin-bottom: 15px; }
+
+/* دکمه‌های عمومی */
+.btn {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'Vazirmatn', tahoma;
+    font-size: 16px;
+    color: white;
+    transition: opacity 0.3s;
+    display: inline-block;
+    text-align: center;
+}
+
+.btn:hover { opacity: 0.9; }
+.btn-pink { background: #db2777; }
+.btn-green { background: #059669; }
+.btn-red { background: #dc2626; }
+.btn-gray { background: #4a5568; }
+
+/* کانتینرها (سبد خرید و فرم‌ها) */
+.container {
+    max-width: 800px;
+    margin: 30px auto;
+    background: #261e2c;
+    border-radius: 15px;
+    padding: 20px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+}
+
+.form-container {
+    max-width: 600px;
+    margin: 30px auto;
+    background: #261e2c;
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+}
+
+/* فرم‌ها */
+.form-row { display: flex; gap: 15px; margin-bottom: 15px; }
+.form-col { flex: 1; }
+
+label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: bold;
+    font-size: 14px;
+    color: #d1d5db;
+}
+
+input, textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #4b4453;
+    border-radius: 8px;
+    font-family: 'Vazirmatn', tahoma;
+    background: #1f1928;
+    color: #e5e5e5;
+}
+
+/* جدول‌ها (سبد خرید، سفارشات) */
+table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+th, td { padding: 15px; text-align: right; border-bottom: 1px solid #3a3342; }
+th { background: #2e2436; color: #f9a8d4; }
+
+/* 📱 ریسپانسیو برای موبایل (صفحه‌های کوچک) */
+@media (max-width: 768px) {
+    .form-row { flex-direction: column; gap: 0; }
+    .products-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; padding: 10px; }
+    .product-card img { height: 150px; }
+
+    /* تبدیل جدول به حالت کارتی در موبایل */
+    table, thead, tbody, th, td, tr { display: block; }
+    thead tr { position: absolute; top: -9999px; left: -9999px; }
+    tr { border: 1px solid #4b4453; margin-bottom: 10px; border-radius: 10px; background: #261e2c; }
+    td { border: none; border-bottom: 1px solid #3a3342; position: relative; padding-right: 50%; text-align: right; }
+    td:before { position: absolute; top: 15px; right: 15px; width: 45%; padding-right: 10px; white-space: nowrap; font-weight: bold; color: #f9a8d4; }
+
+    /* برچسب‌های داخل جدول سبد خرید برای موبایل */
+    td:nth-of-type(1):before { content: "حذف"; }
+    td:nth-of-type(2):before { content: "تعداد"; }
+    td:nth-of-type(3):before { content: "محصول"; }
+}
+
