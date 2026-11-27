@@ -547,6 +547,7 @@ app.get('/admin/product/delete/:id', (req, res) => {
     });
 });
 
-app.listen(port, () => {
-    console.log(`🌹 Rose Shop running on http://localhost:${port}`);
+app.listen(port, "0.0.0.0", () => {
+  console.log(`Server is running at http://localhost:${port}`);
 });
+
