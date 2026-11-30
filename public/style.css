@@ -1,9 +1,9 @@
-/* تنظیمات کلی و فونت */
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap');
 
-/* این خط به مرورگر میگه که این سایت فقط حالت تیره داره */
+/* غیرفعال کردن کامل حالت تاریک مرورگر */
 :root {
-    color-scheme: dark !important;
+    color-scheme: light !important;
+    forced-color-adjust: none; 
 }
 
 * {
@@ -13,76 +13,128 @@
 }
 
 body {
-    background-color: #1a1420; /* پس‌زمینه بنفش‌تیره‌ی ملایم */
+    background-color: #fdf2f8 !important; /* پس‌زمینه صورتی ملایم */
     font-family: 'Vazirmatn', tahoma, sans-serif;
-    color: #e5e5e5;
-    color-scheme: dark;
+    color: #333 !important;
 }
 
 a { text-decoration: none; }
 
-/* هدر سایت */
+/* هدر و منو */
 header {
-    background-color: #be185d;
-    color: white;
-    text-align: center;
+    background-color: #ec4899 !important;
+    color: white !important;
     padding: 20px;
-    margin-bottom: 30px;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.4);
-    position: relative;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    border-radius: 0 0 15px 15px;
 }
 
-header h1 { font-size: 2rem; margin-bottom: 10px; }
+.header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.logo h1 { font-size: 2rem; margin-bottom: 5px; }
+.logo p { font-size: 0.9rem; opacity: 0.9; }
+
+.user-menu { font-size: 14px; text-align: left; }
+.user-menu a { color: white; text-decoration: underline; }
 
 .cart-btn {
-    display: inline-block;
-    background: rgba(255,255,255,0.15);
+    background: rgba(0,0,0,0.2);
     color: white;
-    padding: 10px 25px;
+    padding: 10px 20px;
     border-radius: 20px;
-    margin-top: 15px;
     transition: background 0.3s;
 }
+.cart-btn:hover { background: rgba(0,0,0,0.4); }
 
-.cart-btn:hover { background: rgba(255,255,255,0.3); }
+/* فرم جستجو */
+.search-form {
+    display: flex;
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto 15px auto;
+    background: white;
+    border-radius: 25px;
+    overflow: hidden;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+.search-form input {
+    flex: 1;
+    padding: 12px 20px;
+    border: none;
+    outline: none;
+    font-family: inherit;
+    color: #333;
+}
+.search-form button {
+    background: #be185d;
+    color: white;
+    border: none;
+    padding: 12px 25px;
+    cursor: pointer;
+}
 
-/* شبکه نمایش محصولات */
+/* منوی دسته‌بندی */
+.category-nav {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-top: 15px;
+}
+.category-nav a {
+    color: white;
+    padding: 8px 15px;
+    border-radius: 20px;
+    font-size: 14px;
+    transition: background 0.3s;
+    border: 1px solid rgba(255,255,255,0.3);
+}
+.category-nav a:hover, .category-nav a.active {
+    background: white;
+    color: #ec4899;
+    font-weight: bold;
+}
+
+/* شبکه محصولات */
 .products-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 25px;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 20px;
     padding: 20px;
     max-width: 1200px;
     margin: 0 auto;
 }
 
-/* کارت محصول */
 .product-card {
-    background: #261e2c;
+    background: white;
     border-radius: 15px;
-    padding: 20px;
-    text-align: center;
-    box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.05);
     transition: transform 0.3s, box-shadow 0.3s;
 }
-
 .product-card:hover {
     transform: translateY(-5px);
-    box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.1);
 }
-
 .product-card img {
     width: 100%;
-    height: 200px;
+    height: 180px;
     object-fit: cover;
     border-radius: 10px;
     margin-bottom: 15px;
 }
+.product-card h3 { color: #be185d; margin-bottom: 10px; font-size: 1.1rem; }
+.product-card .price { font-weight: bold; color: #4a5568; margin-bottom: 15px; margin-top: auto; }
 
-.product-card h3 { color: #f472b6; margin-bottom: 10px; }
-.product-card .price { font-weight: bold; color: #cbd5e0; margin-bottom: 15px; }
-
-/* دکمه‌های عمومی */
+/* دکمه‌ها */
 .btn {
     width: 100%;
     padding: 12px;
@@ -90,81 +142,81 @@ header h1 { font-size: 2rem; margin-bottom: 10px; }
     border-radius: 8px;
     cursor: pointer;
     font-family: 'Vazirmatn', tahoma;
-    font-size: 16px;
+    font-size: 15px;
     color: white;
     transition: opacity 0.3s;
     display: inline-block;
     text-align: center;
 }
-
 .btn:hover { opacity: 0.9; }
-.btn-pink { background: #db2777; }
-.btn-green { background: #059669; }
-.btn-red { background: #dc2626; }
+.btn-pink { background: #ec4899; }
+.btn-green { background: #10b981; }
+.btn-red { background: #ef4444; }
 .btn-gray { background: #4a5568; }
 
-/* کانتینرها (سبد خرید و فرم‌ها) */
-.container {
-    max-width: 800px;
+/* فرم‌ها و کانتینرها */
+.container, .form-container {
+    max-width: 900px;
     margin: 30px auto;
-    background: #261e2c;
+    background: white;
     border-radius: 15px;
-    padding: 20px;
-    box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+    padding: 25px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.05);
 }
+.form-container { max-width: 600px; }
 
-.form-container {
-    max-width: 600px;
-    margin: 30px auto;
-    background: #261e2c;
-    padding: 30px;
-    border-radius: 15px;
-    box-shadow: 0 5px 15px rgba(0,0,0,0.4);
-}
-
-/* فرم‌ها */
 .form-row { display: flex; gap: 15px; margin-bottom: 15px; }
 .form-col { flex: 1; }
-
-label {
-    display: block;
-    margin-bottom: 8px;
-    font-weight: bold;
-    font-size: 14px;
-    color: #d1d5db;
+label { display: block; margin-bottom: 8px; font-weight: bold; font-size: 14px; color: #4a5568; }
+input, textarea, select { 
+    width: 100%; 
+    padding: 12px; 
+    border: 1px solid #ccc; 
+    border-radius: 8px; 
+    font-family: 'Vazirmatn', tahoma; 
+    background: white;
+    color: #333;
 }
-
-input, textarea {
-    width: 100%;
-    padding: 12px;
-    border: 1px solid #4b4453;
-    border-radius: 8px;
-    font-family: 'Vazirmatn', tahoma;
-    background: #1f1928;
-    color: #e5e5e5;
+/* صفحه جزئیات محصول */
+.product-detail { 
+    display: flex; 
+    gap: 40px; 
+    background: white; 
+    padding: 30px; 
+    border-radius: 15px; 
+    max-width: 1000px; 
+    margin: 30px auto; 
+    box-shadow: 0 4px 10px rgba(0,0,0,0.05); 
 }
+.product-image { flex: 1; }
+.product-image img { width: 100%; border-radius: 10px; object-fit: cover; }
+.product-info { flex: 1.5; display: flex; flex-direction: column; }
+.spec-row { display: flex; border-bottom: 1px solid #eee; padding: 10px 0; }
+.spec-title { width: 130px; font-weight: bold; color: #be185d; }
+.spec-value { color: #4a5568; }
 
-/* جدول‌ها (سبد خرید، سفارشات) */
+/* جدول‌ها */
 table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-th, td { padding: 15px; text-align: right; border-bottom: 1px solid #3a3342; }
-th { background: #2e2436; color: #f9a8d4; }
+th, td { padding: 15px; text-align: right; border-bottom: 1px solid #eee; }
+th { background: #fdf2f8; color: #be185d; }
 
-/* 📱 ریسپانسیو برای موبایل (صفحه‌های کوچک) */
+/* ریسپانسیو برای موبایل */
 @media (max-width: 768px) {
+    .header-top { flex-direction: column; gap: 15px; text-align: center; }
+    .user-menu { text-align: center; }
+    .cart-btn { width: 100%; }
     .form-row { flex-direction: column; gap: 0; }
-    .products-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; padding: 10px; }
-    .product-card img { height: 150px; }
-
+    .product-detail { flex-direction: column; padding: 15px; }
+    .spec-row { flex-direction: column; }
+    .spec-title { width: 100%; margin-bottom: 5px; }
+    
     /* تبدیل جدول به حالت کارتی در موبایل */
     table, thead, tbody, th, td, tr { display: block; }
     thead tr { position: absolute; top: -9999px; left: -9999px; }
-    tr { border: 1px solid #4b4453; margin-bottom: 10px; border-radius: 10px; background: #261e2c; }
-    td { border: none; border-bottom: 1px solid #3a3342; position: relative; padding-right: 50%; text-align: right; }
-    td:before { position: absolute; top: 15px; right: 15px; width: 45%; padding-right: 10px; white-space: nowrap; font-weight: bold; color: #f9a8d4; }
-
-    /* برچسب‌های داخل جدول سبد خرید برای موبایل */
+    tr { border: 1px solid #ccc; margin-bottom: 10px; border-radius: 10px; background: white; }
+    td { border: none; border-bottom: 1px solid #eee; position: relative; padding-right: 50%; text-align: right; }
+    td:before { position: absolute; top: 15px; right: 15px; width: 45%; padding-right: 10px; white-space: nowrap; font-weight: bold; color: #be185d; }
     td:nth-of-type(1):before { content: "حذف"; }
     td:nth-of-type(2):before { content: "تعداد"; }
     td:nth-of-type(3):before { content: "محصول"; }
 }
-
