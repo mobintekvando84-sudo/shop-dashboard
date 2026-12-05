@@ -378,8 +378,9 @@ app.get('/admin/add-product', (req, res) => {
                     <div class="form-row"><div class="form-col"><input type="number" name="stock" placeholder="موجودی"></div><div class="form-col"><input type="text" name="volume" placeholder="حجم"></div></div>
 <input type="text" name="skin_type" placeholder="نوع پوست">
                     <input type="text" name="ingredients" placeholder="ترکیبات">
-                    <input type="text" name="benefits" placeholder="فواید">
-                    <input type="text" name="how_to_use" placeholder="نحوه استفاده">
+                    <textarea name="benefits" rows="4" placeholder="فواید">${escapeHtml(product.benefits || '')}</textarea>
+<textarea name="how_to_use" rows="3" placeholder="نحوه استفاده">${escapeHtml(product.how_to_use || '')}</textarea>
+
                     <input type="file" name="product_image" accept="image/*" style="padding:10px; border:1px solid #ccc; border-radius:8px;">
                     <textarea name="description" placeholder="توضیحات" rows="3"></textarea>
                     <button type="submit" class="btn btn-pink">ثبت محصول</button>
