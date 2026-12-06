@@ -172,8 +172,8 @@ app.post('/register', (req, res) => {
     const { name, email, password } = req.body;
     bcrypt.hash(password, 10, (err, hash) => {
         if (err) return res.status(500).send('خطا در امنیت رمز');
-        db.run(`INSERT INTO users (name, email, password) VALUES (?, ?, ?)`, [name, email, hash], function (err) {
-            if (err) return res.send('<body style="text-align:center; margin-top:50px;"><h1 style="color:red;">این ایمیل قبلا ثبت شده است!</h1><a href="/register">تلاش مجدد</a></body>');
+        db.run(`INSERT INTO users (name, email, password) VALUES (?, ?, ?)`, [name, email, hash], function(err) {
+            if (err) return res.send(`<body style="text-align:center; margin-top:50px;"><h1 style="color:red;">این ایمیل قبلا ثبت شده است!</h1><a href="/register">تلاش مجدد</a></body>`);
             res.redirect('/login');
         });
     });
@@ -186,15 +186,16 @@ app.get('/login', (req, res) => {
 app.post('/login', (req, res) => {
     const { email, password } = req.body;
     db.get(`SELECT * FROM users WHERE email = ?`, [email], (err, user) => {
-        if (err || !user) return res.send('<body style="text-align:center; margin-top:50px;"><h1 style="color:red;">ایمیل یا رمز عبور اشتباه است!</h1><a href="/login">تلاش مجدد</a></body>');
+        if (err || !user) return res.send(`<body style="text-align:center; margin-top:50px;"><h1 style="color:red;">ایمیل یا رمز عبور اشتباه است!</h1><a href="/login">تلاش مجدد</a></body>`);
         bcrypt.compare(password, user.password, (err, isMatch) => {
             if (isMatch) { req.session.user = user; res.redirect('/'); }
-            else { res.send('<body style="text-align:center; margin-top:50px;"><h1 style="color:red;">ایمیل یا رمز عبور اشتباه است!</h1><a href="/login">تلاش مجدد</a></body>'); }
+            else { res.send(`<body style="text-align:center; margin-top:50px;"><h1 style="color:red;">ایمیل یا رمز عبور اشتباه است!</h1><a href="/login">تلاش مجدد</a></body>`); }
         });
     });
 });
 
 app.get('/logout', (req, res) => { req.session.destroy(); res.redirect('/'); });
+
 app.get('/my-orders', (req, res) => {
     if (!req.session.user) return res.redirect('/login');
     db.all(`SELECT * FROM orders WHERE user_id = ? ORDER BY id DESC`, [req.session.user.id], (err, rows) => {
@@ -251,6 +252,7 @@ app.get('/', (req, res) => {
     });
 });
 
+// صفحه جزئیات محصول (اصلاح شده برای نمایش خطوط جدید)
 app.get('/product/:id', (req, res) => {
     const productId = req.params.id;
     db.get(`SELECT * FROM products WHERE id = ?`, [productId], (err, product) => {
@@ -262,11 +264,13 @@ app.get('/product/:id', (req, res) => {
             let reviewsHTML = reviews.length === 0 ? '<p style="color: gray;">هنوز نظری ثبت نشده است.</p>' : '';
             reviews.forEach(r => {
                 let starsStr = '⭐'.repeat(r.rating);
-                reviewsHTML += `<div style="background: #fdf2f8; padding: 15px; border-radius: 10px; margin-bottom: 15px;"><div style="display: flex; justify-content: space-between; margin-bottom: 10px;"><strong>${escapeHtml(r.user_name)}</strong><span style="color: #f59e0b;">${starsStr}</span></div><p style="color: #4a5568;">${escapeHtml(r.comment)}</p><small style="color: gray; display: block; margin-top: 10px;">${r.review_date}</small></div>`;
+                // اصلاح نمایش نظرات: تبدیل \n به <br>
+                let formattedComment = escapeHtml(r.comment).replace(/\n/g, '<br>');
+                reviewsHTML += `<div style="background: #fdf2f8; padding: 15px; border-radius: 10px; margin-bottom: 15px;"><div style="display: flex; justify-content: space-between; margin-bottom: 10px;"><strong>${escapeHtml(r.user_name)}</strong><span style="color: #f59e0b;">${starsStr}</span></div><p style="color: #4a5568;">${formattedComment}</p><small style="color: gray; display: block; margin-top: 10px;">${r.review_date}</small></div>`;
             });
 
-            let reviewFormHTML = req.session.user ? `
-                <div style="margin-top: 30px; background: white; padding: 20px; border-radius: 10px; border: 1px solid #eee;">
+            let reviewFormHTML = req.session.user ?
+                `<div style="margin-top: 30px; background: white; padding: 20px; border-radius: 10px; border: 1px solid #eee;">
                     <h3 style="color: #be185d; margin-bottom: 15px;">ثبت نظر و امتیاز</h3>
                     <form action="/product/${product.id}/review" method="POST" style="display: flex; flex-direction: column; gap: 15px;">
                         <div><label>امتیاز شما:</label><select name="rating" required style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #ccc;"><option value="5">⭐⭐⭐⭐⭐ (عالی)</option><option value="4">⭐⭐⭐⭐ (خوب)</option><option value="3">⭐⭐⭐ (متوسط)</option><option value="2">⭐⭐ (ضعیف)</option><option value="1">⭐ (خیلی ضعیف)</option></select></div>
@@ -284,20 +288,20 @@ app.get('/product/:id', (req, res) => {
                             <h1 style="color:#be185d; margin-bottom: 10px;">${escapeHtml(product.title)}</h1>
                             <p style="font-size: 20px; color: #f59e0b; margin-bottom: 10px;">${product.rating > 0 ? '⭐ ' + product.rating.toFixed(1) + ' از ۵' : 'بدون امتیاز'}</p>
                             <p style="font-size: 24px; font-weight: bold; color: #4a5568; margin-bottom: 20px;">${escapeHtml(product.price)} تومان</p>
-                            
+
                             <div style="margin-bottom: 20px;">
                                 ${product.brand ? `<div class="spec-row"><div class="spec-title">برند:</div><div class="spec-value">${escapeHtml(product.brand)}</div></div>` : ''}
                                 ${product.category ? `<div class="spec-row"><div class="spec-title">دسته‌بندی:</div><div class="spec-value">${escapeHtml(product.category)}</div></div>` : ''}
                                 ${product.volume ? `<div class="spec-row"><div class="spec-title">حجم:</div><div class="spec-value">${escapeHtml(product.volume)}</div></div>` : ''}
-                                ${product.skin_type ? `<div class="spec-row"><div class="spec-title">نوع پوست:</div><div class="spec-value">${escapeHtml(product.skin_type)}</div></div>` : ''}
-                                ${product.ingredients ? `<div class="spec-row"><div class="spec-title">ترکیبات:</div><div class="spec-value">${escapeHtml(product.ingredients)}</div></div>` : ''}
+                                ${product.skin_type ? `<div class="spec-row"><div class="spec-title">نوع پوست:</div><div class="spec-value">${escapeHtml(product.skin_type).replace(/\n/g, '<br>')}</div></div>` : ''}
+                                ${product.ingredients ? `<div class="spec-row"><div class="spec-title">ترکیبات:</div><div class="spec-value">${escapeHtml(product.ingredients).replace(/\n/g, '<br>')}</div></div>` : ''}
                             </div>
 
                             <h3 style="color:#be185d; margin-bottom: 10px;">توضیحات:</h3>
-                            <p style="color: gray; line-height: 1.6; margin-bottom: 20px;">${escapeHtml(product.description) || 'توضیحاتی ثبت نشده است.'}</p>
+                            <p style="color: gray; line-height: 1.6; margin-bottom: 20px;">${escapeHtml(product.description).replace(/\n/g, '<br>') || 'توضیحاتی ثبت نشده است.'}</p>
 
-                            ${product.benefits ? `<h3 style="color:#be185d; margin-bottom: 10px;">فواید:</h3><p style="color: gray; line-height: 1.6; margin-bottom: 20px;">${escapeHtml(product.benefits)}</p>` : ''}
-                            ${product.how_to_use ? `<h3 style="color:#be185d; margin-bottom: 10px;">نحوه استفاده:</h3><p style="color: gray; line-height: 1.6; margin-bottom: 20px;">${escapeHtml(product.how_to_use)}</p>` : ''}
+                            ${product.benefits ? `<h3 style="color:#be185d; margin-bottom: 10px;">فواید:</h3><p style="color: gray; line-height: 1.6; margin-bottom: 20px;">${escapeHtml(product.benefits).replace(/\n/g, '<br>')}</p>` : ''}
+                            ${product.how_to_use ? `<h3 style="color:#be185d; margin-bottom: 10px;">نحوه استفاده:</h3><p style="color: gray; line-height: 1.6; margin-bottom: 20px;">${escapeHtml(product.how_to_use).replace(/\n/g, '<br>')}</p>` : ''}
 
                             <button onclick="addToCart(${product.id})" class="btn btn-pink" style="font-size: 18px; padding: 15px; margin-top: auto;">🛒 افزودن به سبد خرید</button>
                         </div>
@@ -324,14 +328,14 @@ app.post('/product/:id/review', (req, res) => {
     const userName = req.session.user.name;
 
     db.run(`INSERT INTO reviews (product_id, user_id, user_name, rating, comment) VALUES (?, ?, ?, ?, ?)`,
-        [productId, userId, userName, parseInt(rating), comment],
-        function (err) {
-            if (err) return res.status(500).send('خطا در ثبت نظر');
-            db.get(`SELECT AVG(rating) as avgRating FROM reviews WHERE product_id = ?`, [productId], (err, row) => {
-                if (!err && row.avgRating) { db.run(`UPDATE products SET rating = ? WHERE id = ?`, [row.avgRating, productId]); }
-                res.redirect(`/product/${productId}`);
-            });
+    [productId, userId, userName, parseInt(rating), comment],
+    function(err) {
+        if (err) return res.status(500).send('خطا در ثبت نظر');
+        db.get(`SELECT AVG(rating) as avgRating FROM reviews WHERE product_id = ?`, [productId], (err, row) => {
+            if (!err && row.avgRating) { db.run(`UPDATE products SET rating = ? WHERE id = ?`, [row.avgRating, productId]); }
+            res.redirect(`/product/${productId}`);
         });
+    });
 });
 
 app.post('/api/cart', (req, res) => { myCart.push(req.body.productId); res.json({ success: true }); });
@@ -359,7 +363,8 @@ app.post('/payment', (req, res) => {
     db.all(`SELECT price FROM products WHERE id IN (${placeholders})`, myCart, (err, rows) => {
         if (err) return res.status(500).send('خطا در محاسبه');
         let totalPrice = rows.reduce((sum, row) => sum + row.price, 0);
-        res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>درگاه پرداخت</title><link rel="stylesheet" href="/style.css"><style>.gateway-card { background: white; max-width: 400px; margin: 50px auto; border-radius: 15px; box-shadow: 0 10px 20px rgba(0,0,0,0.1); overflow: hidden; } .gateway-header { background: #e11d48; color: white; padding: 20px; text-align: center; } .gateway-body { padding: 20px; } .gateway-body input { margin-bottom: 15px; text-align: left; direction: ltr; }</style></head><body><div class="gateway-card"><div class="gateway-header"><h2 style="margin:0;">درگاه پرداخت شبیه‌سازی شده</h2><p>مبلغ: ${totalPrice} تومان</p></div><div class="gateway-body"><form action="/verify-payment" method="POST"><input type="hidden" name="first_name" value="${first_name}"><input type="hidden" name="last_name" value="${last_name}"><input type="hidden" name="mobile" value="${mobile}"><input type="hidden" name="phone" value="${phone}"><input type="hidden" name="province" value="${province}"><input type="hidden" name="city" value="${city}"><input type="hidden" name="address" value="${address}"><input type="hidden" name="postal_code" value="${postal_code}"><input type="hidden" name="notes" value="${notes}"><input type="hidden" name="total_price" value="${totalPrice}"><label>شماره کارت</label><input type="text" placeholder="0000-0000-0000-0000" required maxlength="19"><label>CVV2</label><input type="text" placeholder="***" required maxlength="4"><label>تاریخ انقضا</label><input type="text" placeholder="MM/YY" required maxlength="5"><button type="submit" class="btn btn-green" style="margin-top:10px;">پرداخت و ثبت نهایی</button></form></div></div>${getFooter()}</body></html>`);
+        res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>درگاه پرداخت</title><link rel="stylesheet" href="/style.css"><style>.gateway-card { background: white; max-width: 400px; margin: 50px auto; border-radius: 15px; box-shadow: 0 10px 20px rgba(0,0,0,0.1); overflow: hidden; } .gateway-header { background: #e11d48; color: white; padding: 20px; text-align: center; }
+.gateway-body { padding: 20px; } .gateway-body input { margin-bottom: 15px; text-align: left; direction: ltr; }</style></head><body><div class="gateway-card"><div class="gateway-header"><h2 style="margin:0;">درگاه پرداخت شبیه‌سازی شده</h2><p>مبلغ: ${totalPrice} تومان</p></div><div class="gateway-body"><form action="/verify-payment" method="POST"><input type="hidden" name="first_name" value="${first_name}"><input type="hidden" name="last_name" value="${last_name}"><input type="hidden" name="mobile" value="${mobile}"><input type="hidden" name="phone" value="${phone}"><input type="hidden" name="province" value="${province}"><input type="hidden" name="city" value="${city}"><input type="hidden" name="address" value="${address}"><input type="hidden" name="postal_code" value="${postal_code}"><input type="hidden" name="notes" value="${notes}"><input type="hidden" name="total_price" value="${totalPrice}"><label>شماره کارت</label><input type="text" placeholder="0000-0000-0000-0000" required maxlength="19"><label>CVV2</label><input type="text" placeholder="***" required maxlength="4"><label>تاریخ انقضا</label><input type="text" placeholder="MM/YY" required maxlength="5"><button type="submit" class="btn btn-green" style="margin-top:10px;">پرداخت و ثبت نهایی</button></form></div></div>${getFooter()}</body></html>`);
     });
 });
 
@@ -367,7 +372,7 @@ app.post('/verify-payment', (req, res) => {
     const { first_name, last_name, mobile, phone, province, city, address, postal_code, notes, total_price } = req.body;
     let cartString = JSON.stringify(myCart);
     const user_id = req.session.user ? req.session.user.id : null;
-    db.run(`INSERT INTO orders (first_name, last_name, mobile, phone, province, city, address, postal_code, notes, total_price, cart_items, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [first_name, last_name, mobile, phone, province, city, address, postal_code, notes, total_price, cartString, user_id], function (err) {
+    db.run(`INSERT INTO orders (first_name, last_name, mobile, phone, province, city, address, postal_code, notes, total_price, cart_items, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [first_name, last_name, mobile, phone, province, city, address, postal_code, notes, total_price, cartString, user_id], function(err) {
         if (err) return res.status(500).send('خطا در ذخیره سفارش');
         myCart = [];
         res.send(`<body>${getHeader(req)}<div style="text-align:center; margin-top:100px; min-height: 60vh;"><h1 style="color:#10b981; margin-bottom:20px;">پرداخت با موفقیت انجام شد و سفارش ثبت گردید! 🎉</h1><p style="margin-bottom:20px;">شماره پیگیری سفارش شما: <strong>${this.lastID}</strong></p><a href="/" class="btn btn-pink" style="display:inline-block; width:auto; padding:12px 30px;">بازگشت به فروشگاه</a><br><a href="/my-orders" class="btn btn-green" style="display:inline-block; width:auto; padding:12px 30px; margin-top:10px;">مشاهده سوابق خرید</a></div>${getFooter()}</body>`);
@@ -384,13 +389,13 @@ app.post('/admin/login', (req, res) => {
     const adminPass = process.env.ADMIN_PASSWORD || '123456';
 
     if (req.body.username === adminUser && req.body.password === adminPass) {
-        res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>داشبورد مدیریت</title><link rel="stylesheet" href="/style.css"><style>body{display:flex; justify-content:center; align-items:center; height:100vh;} .menu-card{background:white;padding:40px;border-radius:15px;box-shadow:0 5px 15px rgba(0,0,0,0.1);text-align:center; width:350px;} a{display:block; margin-bottom:15px;}</style></head><body><div class="menu-card"><h2 style="margin-bottom:25px;">🌹 خوش آمدید ادمین</h2><a href="/admin/add-product" class="btn btn-pink">➕ افزودن محصول جدید</a><a href="/admin/manage-products" class="btn btn-red">⚙️ مدیریت و ویرایش محصولات</a><a href="/admin/orders" class="btn btn-gray">📦 مشاهده و مدیریت سفارشات</a><a href="/" class="btn btn-green">🛍️ مشاهده سایت (صفحه اصلی)</a></div>${getFooter()}</body></html>`);
+        res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>داشبورد مدیریت</title><link rel="stylesheet" href="/style.css"><style>body{display:flex; justify-content:center; align-items:center; height:100vh;} .menu-card{background:white;padding:40px;border-radius:15px;box-shadow:0 5px 15px rgba(0,0,0,0.1);text-align:center; width:350px;} a{display:block;
+margin-bottom:15px;}</style></head><body><div class="menu-card"><h2 style="margin-bottom:25px;">🌹 خوش آمدید ادمین</h2><a href="/admin/add-product" class="btn btn-pink">➕ افزودن محصول جدید</a><a href="/admin/manage-products" class="btn btn-red">⚙️ مدیریت و ویرایش محصولات</a><a href="/admin/orders" class="btn btn-gray">📦 مشاهده و مدیریت سفارشات</a><a href="/" class="btn btn-green">🛍️ مشاهده سایت (صفحه اصلی)</a></div>${getFooter()}</body></html>`);
     } else {
         res.send(`<body>${getHeader(req)}<h1 style="text-align:center; margin-top:50px; color:red; font-family:tahoma;">نام کاربری یا رمز اشتباه است!</h1>${getFooter()}</body>`);
     }
 });
 
-// فرم افزودن محصول (تغییرات اینجا اعمال شده: Textarea شدن فیلدها)
 app.get('/admin/add-product', (req, res) => {
     res.send(`
         <!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>افزودن محصول</title>
@@ -404,13 +409,12 @@ app.get('/admin/add-product', (req, res) => {
                     <div class="form-row"><div class="form-col"><input type="text" name="title" placeholder="نام محصول" required></div><div class="form-col"><input type="number" name="price" placeholder="قیمت" required></div></div>
                     <div class="form-row"><div class="form-col"><input type="text" name="brand" placeholder="برند"></div><div class="form-col"><select name="category" style="width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-family: inherit;"><option value="">دسته‌بندی...</option><option value="آرایشی">آرایشی</option><option value="بهداشتی">بهداشتی</option><option value="مراقبت پوست">مراقبت پوست</option></select></div></div>
                     <div class="form-row"><div class="form-col"><input type="number" name="stock" placeholder="موجودی"></div><div class="form-col"><input type="text" name="volume" placeholder="حجم"></div></div>
-                    
-                    <!-- فیلدهای تبدیل شده به textarea -->
+
                     <textarea name="skin_type" rows="2" placeholder="نوع پوست / مورد هدف"></textarea>
                     <textarea name="ingredients" rows="3" placeholder="ترکیبات اصلی"></textarea>
                     <textarea name="benefits" rows="4" placeholder="فواید کلیدی"></textarea>
                     <textarea name="how_to_use" rows="4" placeholder="نحوه استفاده"></textarea>
-                    
+
                     <input type="file" name="product_image" accept="image/*" style="padding:10px; border:1px solid #ccc; border-radius:8px;">
                     <textarea name="description" placeholder="توضیحات" rows="4"></textarea>
                     <button type="submit" class="btn btn-pink">ثبت محصول</button>
@@ -426,7 +430,7 @@ app.post('/admin/add-product', upload.single('product_image'), (req, res) => {
     const { title, price, description, brand, category, stock, volume, skin_type, ingredients, benefits, how_to_use } = req.body;
     let image_url = req.file ? '/uploads/' + req.file.filename : 'https://placehold.co/250x200/png?text=No+Image';
     const productStock = stock ? parseInt(stock) : 0;
-    db.run(`INSERT INTO products (title, price, description, image_url, brand, category, stock, volume, skin_type, ingredients, benefits, how_to_use) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [title, price, description, image_url, brand, category, productStock, volume, skin_type, ingredients, benefits, how_to_use], function (err) {
+    db.run(`INSERT INTO products (title, price, description, image_url, brand, category, stock, volume, skin_type, ingredients, benefits, how_to_use) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [title, price, description, image_url, brand, category, productStock, volume, skin_type, ingredients, benefits, how_to_use], function(err) {
         if (err) return res.status(500).send('خطا');
         res.send(`<body>${getHeader(req)}<div style="text-align:center; margin-top:50px; min-height:60vh;"><h1 style="color:#10b981; margin-bottom:20px;">محصول ذخیره شد!</h1><a href="/admin" class="btn btn-pink" style="display:inline-block; width:auto; padding:10px 30px;">بازگشت</a></div>${getFooter()}</body>`);
     });
@@ -441,7 +445,6 @@ app.get('/admin/manage-products', (req, res) => {
     });
 });
 
-// فرم ویرایش محصول (تغییرات اینجا اعمال شده: Textarea شدن فیلدها)
 app.get('/admin/edit-product/:id', (req, res) => {
     db.get(`SELECT * FROM products WHERE id = ?`, [req.params.id], (err, product) => {
         if (err || !product) return res.status(404).send('پیدا نشد');
@@ -461,8 +464,6 @@ app.get('/admin/edit-product/:id', (req, res) => {
                         <div class="form-row"><div class="form-col"><input type="text" name="title" value="${escapeHtml(product.title)}" required></div><div class="form-col"><input type="number" name="price" value="${product.price}" required></div></div>
                         <div class="form-row"><div class="form-col"><input type="text" name="brand" value="${escapeHtml(product.brand || '')}"></div><div class="form-col"><select name="category" style="width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-family: inherit;">${optionsHTML}</select></div></div>
                         <div class="form-row"><div class="form-col"><input type="number" name="stock" value="${product.stock || 0}"></div><div class="form-col"><input type="text" name="volume" value="${escapeHtml(product.volume || '')}"></div></div>
-                        
-                        <!-- فیلدهای تبدیل شده به textarea -->
                         <textarea name="skin_type" rows="2" placeholder="نوع پوست">${escapeHtml(product.skin_type || '')}</textarea>
                         <textarea name="ingredients" rows="3" placeholder="ترکیبات">${escapeHtml(product.ingredients || '')}</textarea>
                         <textarea name="benefits" rows="4" placeholder="فواید">${escapeHtml(product.benefits || '')}</textarea>
@@ -485,13 +486,13 @@ app.post('/admin/edit-product/:id', upload.single('product_image'), (req, res) =
     const productId = req.params.id;
     let image_url = req.file ? '/uploads/' + req.file.filename : existing_image;
     const productStock = stock ? parseInt(stock) : 0;
-    db.run(`UPDATE products SET title=?, price=?, description=?, image_url=?, brand=?, category=?, stock=?, volume=?, skin_type=?, ingredients=?, benefits=?, how_to_use=? WHERE id=?`, [title, price, description, image_url, brand, category, productStock, volume, skin_type, ingredients, benefits, how_to_use, productId], function (err) {
+    db.run(`UPDATE products SET title=?, price=?, description=?, image_url=?, brand=?, category=?, stock=?, volume=?, skin_type=?, ingredients=?, benefits=?, how_to_use=? WHERE id=?`, [title, price, description, image_url, brand, category, productStock, volume, skin_type, ingredients, benefits, how_to_use, productId], function(err) {
         if (err) return res.status(500).send('خطا');
         res.redirect('/admin/manage-products');
     });
 });
 
-app.get('/admin/delete-product/:id', (req, res) => { db.run(`DELETE FROM products WHERE id = ?`, req.params.id, function (err) { if (err) return res.status(500).send('خطا'); res.redirect('/admin/manage-products'); }); });
+app.get('/admin/delete-product/:id', (req, res) => { db.run(`DELETE FROM products WHERE id = ?`, req.params.id, function(err) { if (err) return res.status(500).send('خطا'); res.redirect('/admin/manage-products'); }); });
 
 app.get('/admin/orders', (req, res) => {
     db.all(`SELECT orders.*, users.name as user_name FROM orders LEFT JOIN users ON orders.user_id = users.id ORDER BY orders.id DESC`, [], (err, rows) => {
@@ -507,7 +508,7 @@ app.get('/admin/orders', (req, res) => {
 });
 
 app.post('/admin/update-order-status/:id', (req, res) => {
-    db.run(`UPDATE orders SET status = ? WHERE id = ?`, [req.body.status, req.params.id], function (err) {
+    db.run(`UPDATE orders SET status = ? WHERE id = ?`, [req.body.status, req.params.id], function(err) {
         if (err) return res.status(500).send('خطا');
         res.redirect('/admin/orders');
     });
