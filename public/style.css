@@ -20,6 +20,17 @@ body {
 
 a { text-decoration: none; }
 
+/* نوار اطلاع‌رسانی بالای سایت */
+.announcement-bar {
+    background-color: #831843;
+    color: #fff;
+    text-align: center;
+    padding: 8px 15px;
+    font-size: 13px;
+    margin-bottom: 10px;
+    border-radius: 0 0 10px 10px;
+}
+
 /* هدر و منو */
 header {
     background-color: #ec4899 !important;
@@ -153,6 +164,7 @@ header {
 .btn-green { background: #10b981; }
 .btn-red { background: #ef4444; }
 .btn-gray { background: #4a5568; }
+.btn-blue { background: #3b82f6; }
 
 /* فرم‌ها و کانتینرها */
 .container, .form-container {
@@ -164,7 +176,6 @@ header {
     box-shadow: 0 4px 10px rgba(0,0,0,0.05);
 }
 .form-container { max-width: 600px; }
-
 .form-row { display: flex; gap: 15px; margin-bottom: 15px; }
 .form-col { flex: 1; }
 label { display: block; margin-bottom: 8px; font-weight: bold; font-size: 14px; color: #4a5568; }
@@ -177,6 +188,7 @@ input, textarea, select {
     background: white;
     color: #333;
 }
+
 /* صفحه جزئیات محصول */
 .product-detail { 
     display: flex; 
@@ -220,11 +232,10 @@ th { background: #fdf2f8; color: #be185d; }
     td:nth-of-type(2):before { content: "تعداد"; }
     td:nth-of-type(3):before { content: "محصول"; }
 }
-.btn-blue { background: #3b82f6; }
 
 /* استایل‌های فوتر */
 footer {
-    background-color: #333 !important; /* پس‌زمینه تیره شیک */
+    background-color: #333 !important;
     color: white !important;
     padding: 40px 20px 10px 20px;
     margin-top: 50px;
@@ -281,4 +292,106 @@ footer {
     border-top: 1px solid #555;
     color: #aaa !important;
     font-size: 13px;
+}
+
+/* برچسب تخفیف، جدید، قیمت قبلی و اقساط */
+.product-card {
+    position: relative;
+}
+
+.card-badges {
+    position: absolute;
+    top: 22px;
+    right: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 2;
+}
+.badge-discount {
+    background: #ef4444;
+    color: #fff;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: bold;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+}
+
+.badge-new {
+    background: #10b981;
+    color: #fff;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: bold;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+}
+
+.old-price {
+    color: #9ca3af;
+    font-size: 13px;
+    display: block;
+    margin-bottom: 2px;
+}
+
+.installment-text {
+    font-size: 12px;
+    color: #6b7280;
+    display: block;
+    margin-bottom: 10px;
+}
+
+/* بنر اصلی بالای صفحه */
+.hero-banner {
+    background: linear-gradient(135deg, #fdf2f8 0%, #fce7f3 50%, #fbcfe8 100%);
+    color: #831843;
+    text-align: center;
+    padding: 55px 20px;
+    margin: 20px auto 30px;
+    max-width: 1200px;
+    border-radius: 20px;
+    box-shadow: 0 8px 25px rgba(190, 24, 93, 0.12);
+    border: 1px solid #fbcfe8;
+}
+
+.hero-banner h2 {
+    font-size: 2.1rem;
+    margin-bottom: 12px;
+    color: #9d174d;
+    font-weight: 700;
+}
+
+.hero-banner p {
+    font-size: 1.05rem;
+    margin-bottom: 22px;
+    color: #be185d;
+    opacity: 0.9;
+}
+
+.hero-btn {
+    display: inline-block;
+    background: #be185d;
+    color: #fff !important;
+    padding: 13px 38px;
+    border-radius: 30px;
+    font-weight: bold;
+    text-decoration: none;
+    transition: 0.25s;
+    box-shadow: 0 4px 15px rgba(190, 24, 93, 0.3);
+}
+
+.hero-btn:hover {
+    background: #9d174d;
+    transform: translateY(-2px);
+}
+
+@media (max-width: 768px) {
+    .hero-banner h2 {
+        font-size: 1.55rem;
+    }
+    .hero-banner {
+        margin: 15px 10px;
+        padding: 35px 15px;
+    }
 }
