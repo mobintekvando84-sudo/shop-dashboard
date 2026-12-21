@@ -67,36 +67,40 @@ function escapeHtml(str) {
 
 // ==================== هدر و فوتر داینامیک ====================
 function getHeader(req) {
-    let userMenu = req.session.user
-        ? `<div style="display:inline-block; text-align:left; margin-left:15px;"><span style="color:white;">سلام، ${req.session.user.name}</span><br><a href="/my-orders" style="color:white; text-decoration:underline; font-size:13px;">سوابق خرید</a> | <a href="/logout" style="color:white; text-decoration:underline; font-size:13px;">خروج</a></div>`
-        : `<a href="/login" style="color:white; text-decoration:underline; margin-left:15px;">ورود / ثبت‌نام</a>`;
+    let userMenu = req.session.user 
+        ? `<div class="user-menu"><span>سلام، ${escapeHtml(req.session.user.name)}</span><br><a href="/my-orders">سوابق خرید</a> | <a href="/logout">خروج</a></div>`
+        : `<a href="/login" class="user-menu">ورود / ثبت‌نام</a>`;
+
     const searchQuery = req.query.q || '';
     const currentCategory = req.query.category || '';
-    const categoriesMenu = `
-        <nav class="category-nav">
-            <a href="/" class="${!currentCategory ? 'active' : ''}">همه محصولات</a>
-            <a href="/?category=آرایشی" class="${currentCategory === 'آرایشی' ? 'active' : ''}">آرایشی</a>
-            <a href="/?category=بهداشتی" class="${currentCategory === 'بهداشتی' ? 'active' : ''}">بهداشتی</a>
-            <a href="/?category=مراقبت پوست" class="${currentCategory === 'مراقبت پوست' ? 'active' : ''}">مراقبت پوست</a>
-        </nav>
-    `;
 
     return `
-        <div class="announcement-bar">
+<div class="announcement-bar">
             <span>🚚 ارسال رایگان برای خرید بالای ۵۰۰,۰۰۰ تومان | 💳 پرداخت قسطی در ۴ قسط بدون بهره</span>
         </div>
-        <header>
+        <header class="lux-header">
             <div class="header-top">
-                <div class="user-menu">${userMenu}</div>
-                <div class="logo"><h1>🌹 Rose Shop</h1><p>زیبایی شما، تخصص ماست</p></div>
-                <a href="/cart" class="cart-btn">🛒 سبد خرید (${myCart.length})</a>
+                <div class="logo">
+                    <h1>🌹 Rose Shop</h1>
+                    <p>زیبایی شما، تخصص ماست</p>
+                </div>
+                <nav class="lux-nav">
+                    <a href="/">صفحه اصلی</a>
+                    <a href="/#categories">دسته‌بندی</a>
+                    <a href="/#discounts">تخفیفات</a>
+                    <a href="/contact">تماس با ما</a>
+                    <a href="/about">درباره ما</a>
+                </nav>
+                <div class="header-actions">
+                    ${userMenu}
+                    <a href="/cart" class="cart-btn">🛒 سبد خرید (${myCart.length})</a>
+                </div>
             </div>
             <form action="/" method="GET" class="search-form">
                 ${currentCategory ? `<input type="hidden" name="category" value="${escapeHtml(currentCategory)}">` : ''}
-                <input type="text" name="q" value="${escapeHtml(searchQuery)}" placeholder="جستجوی محصول...">
+                <input type="text" name="q" value="${escapeHtml(searchQuery)}" placeholder="جستجو در محصولات...">
                 <button type="submit">🔍</button>
             </form>
-            ${categoriesMenu}
         </header>
     `;
 }
@@ -145,21 +149,21 @@ function renderStaticPage(req, res, title, content) {
         <!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>${title} - Rose Shop</title><link rel="stylesheet" href="/style.css"></head><body>
             ${getHeader(req)}
             <div class="container" style="max-width:800px; margin-top:50px; margin-bottom:50px; min-height: 50vh;">
-                <h2 style="color:#be185d; margin-bottom: 20px; text-align: center;">${title}</h2>
+                <h2 style="color:#4b1526; margin-bottom: 20px; text-align: center;">${title}</h2>
                 <div style="line-height: 1.8; color: #4a5568; font-size: 16px;">
                     ${content}
                 </div>
-                <div style="text-align:center; margin-top:40px;"><a href="/" class="btn btn-pink" style="display:inline-block; width:auto; padding:10px 30px;">بازگشت به فروشگاه</a></div>
+                <div style="text-align:center; margin-top:40px;"><a href="/" class="btn btn-plum" style="display:inline-block; width:auto; padding:10px 30px;">بازگشت به فروشگاه</a></div>
             </div>
             ${getFooter()}
         </body></html>
     `);
 }
+
 // ==================== صفحات فوتر ====================
 app.get('/about', (req, res) => {
     renderStaticPage(req, res, 'درباره ما', '<p>به Rose Shop خوش آمدید. ما با هدف ارائه بهترین و باکیفیت‌ترین محصولات آرایشی و بهداشتی از برندهای معتبر داخلی و خارجی فعالیت خود را آغاز کرده‌ایم. رضایت شما، بزرگترین افتخار ماست.</p>');
 });
-
 app.get('/contact', (req, res) => {
     renderStaticPage(req, res, 'تماس با ما', '<p>شما می‌توانید از طریق راه‌های زیر با ما در ارتباط باشید:</p><ul style="margin-top:15px;"><li>تلفن پشتیبانی: ۰۲۱-۱۲۳۴۵۶۷۸</li><li>ایمیل: support@roseshop.com</li><li>آدرس: تهران، خیابان ولیعصر، پلاک ۱۲۳</li></ul>');
 });
@@ -170,7 +174,7 @@ app.get('/terms', (req, res) => {
 
 // ==================== بخش کاربران ====================
 app.get('/register', (req, res) => {
-    res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>ثبت‌نام</title><link rel="stylesheet" href="/style.css"><style>body{display:flex; justify-content:center; align-items:center; height:100vh;}</style></head><body><div class="form-container" style="width: 350px;"><h2 style="text-align:center; margin-bottom:20px;">ثبت‌نام در Rose Shop</h2><form action="/register" method="POST" style="display:flex; flex-direction:column; gap:15px;"><input type="text" name="name" placeholder="نام و نام خانوادگی" required><input type="email" name="email" placeholder="ایمیل" required><input type="password" name="password" placeholder="رمز عبور" required><button type="submit" class="btn btn-pink">ثبت‌نام</button><p style="text-align:center; font-size:14px;">حساب دارید؟ <a href="/login" style="color:#ec4899;">وارد شوید</a></p></form></div></body></html>`);
+    res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>ثبت‌نام</title><link rel="stylesheet" href="/style.css"><style>body{display:flex; justify-content:center; align-items:center; height:100vh;}</style></head><body><div class="form-container" style="width: 350px;"><h2 style="text-align:center; margin-bottom:20px;">ثبت‌نام در Rose Shop</h2><form action="/register" method="POST" style="display:flex; flex-direction:column; gap:15px;"><input type="text" name="name" placeholder="نام و نام خانوادگی" required><input type="email" name="email" placeholder="ایمیل" required><input type="password" name="password" placeholder="رمز عبور" required><button type="submit" class="btn btn-plum">ثبت‌نام</button><p style="text-align:center; font-size:14px;">حساب دارید؟ <a href="/login" style="color:#6b1d35;">وارد شوید</a></p></form></div></body></html>`);
 });
 
 app.post('/register', (req, res) => {
@@ -185,7 +189,7 @@ app.post('/register', (req, res) => {
 });
 
 app.get('/login', (req, res) => {
-    res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>ورود</title><link rel="stylesheet" href="/style.css"><style>body{display:flex; justify-content:center; align-items:center; height:100vh;}</style></head><body><div class="form-container" style="width: 350px;"><h2 style="text-align:center; margin-bottom:20px;">ورود به Rose Shop</h2><form action="/login" method="POST" style="display:flex; flex-direction:column; gap:15px;"><input type="email" name="email" placeholder="ایمیل" required><input type="password" name="password" placeholder="رمز عبور" required><button type="submit" class="btn btn-pink">ورود</button><p style="text-align:center; font-size:14px;">حساب ندارید؟ <a href="/register" style="color:#ec4899;">ثبت‌نام کنید</a></p></form></div></body></html>`);
+    res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>ورود</title><link rel="stylesheet" href="/style.css"><style>body{display:flex; justify-content:center; align-items:center; height:100vh;}</style></head><body><div class="form-container" style="width: 350px;"><h2 style="text-align:center; margin-bottom:20px;">ورود به Rose Shop</h2><form action="/login" method="POST" style="display:flex; flex-direction:column; gap:15px;"><input type="email" name="email" placeholder="ایمیل" required><input type="password" name="password" placeholder="رمز عبور" required><button type="submit" class="btn btn-plum">ورود</button><p style="text-align:center; font-size:14px;">حساب ندارید؟ <a href="/register" style="color:#6b1d35;">ثبت‌نام کنید</a></p></form></div></body></html>`);
 });
 
 app.post('/login', (req, res) => {
@@ -198,6 +202,7 @@ app.post('/login', (req, res) => {
         });
     });
 });
+
 app.get('/logout', (req, res) => { req.session.destroy(); res.redirect('/'); });
 
 app.get('/my-orders', (req, res) => {
@@ -206,13 +211,13 @@ app.get('/my-orders', (req, res) => {
         if (err) return res.status(500).send('خطا در خواندن سفارشات');
         let ordersHTML = rows.length === 0 ? '<tr><td colspan="4" style="text-align:center; padding:20px;">شما هنوز سفارشی ثبت نکرده‌اید.</td></tr>' : '';
         rows.forEach(o => {
-            ordersHTML += `<tr><td>${o.id}</td><td style="font-weight:bold; color:#ec4899;">${escapeHtml(o.total_price)} تومان</td><td>${o.order_date}</td><td>${escapeHtml(o.status || 'در حال پردازش')}</td></tr>`;
+            ordersHTML += `<tr><td>${o.id}</td><td style="font-weight:bold; color:#6b1d35;">${escapeHtml(o.total_price)} تومان</td><td>${o.order_date}</td><td>${escapeHtml(o.status || 'در حال پردازش')}</td></tr>`;
         });
-        res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>سوابق خرید</title><link rel="stylesheet" href="/style.css"></head><body>${getHeader(req)}<div class="container" style="max-width:800px; margin-top:30px; margin-bottom:50px;"><h2 style="text-align:center; margin-bottom:20px;">🧾 سوابق خرید شما (${req.session.user.name})</h2><table><thead><tr><th>کد سفارش</th><th>مبلغ کل</th><th>تاریخ</th><th>وضعیت</th></tr></thead><tbody>${ordersHTML}</tbody></table><div style="text-align:center; margin-top:20px;"><a href="/" class="btn btn-pink" style="display:inline-block; width:auto; padding:10px 30px;">بازگشت به فروشگاه</a></div></div>${getFooter()}</body></html>`);
+        res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>سوابق خرید</title><link rel="stylesheet" href="/style.css"></head><body>${getHeader(req)}<div class="container" style="max-width:800px; margin-top:30px; margin-bottom:50px;"><h2 style="text-align:center; margin-bottom:20px;">🧾 سوابق خرید شما (${escapeHtml(req.session.user.name)})</h2><table><thead><tr><th>کد سفارش</th><th>مبلغ کل</th><th>تاریخ</th><th>وضعیت</th></tr></thead><tbody>${ordersHTML}</tbody></table><div style="text-align:center; margin-top:20px;"><a href="/" class="btn btn-plum" style="display:inline-block; width:auto; padding:10px 30px;">بازگشت به فروشگاه</a></div></div>${getFooter()}</body></html>`);
     });
 });
 
-// ==================== بخش فروشگاه (با بنر اصلی و تخفیف) ====================
+// ==================== صفحه اصلی جدید (لوکس) ====================
 app.get('/', (req, res) => {
     const searchQuery = req.query.q || '';
     const categoryFilter = req.query.category || '';
@@ -228,18 +233,50 @@ app.get('/', (req, res) => {
         sql += ` AND category = ?`;
         params.push(categoryFilter);
     }
+    sql += ` ORDER BY id DESC`;
 
     db.all(sql, params, (err, rows) => {
         if (err) return res.status(500).send('Database error');
 
+        // ۴ محصول تخفیف‌دار برای بخش تخفیفات روزانه
+        let discountProducts = rows.filter(p => p.discount && p.discount > 0).slice(0, 4);
+        if (discountProducts.length < 4) {
+            for (const p of rows) {
+                if (!discountProducts.find(dp => dp.id === p.id)) {
+                    discountProducts.push(p);
+                    if (discountProducts.length === 4) break;
+                }
+            }
+        }
+
+        const renderDiscountCard = (p) => {
+            const imageUrl = p.image_url ? escapeHtml(p.image_url) : 'https://placehold.co/300x300/png?text=No+Image';
+            const discount = p.discount ? parseInt(p.discount) : 10;
+            const oldPrice = discount > 0 && discount < 100 ? Math.round(p.price / (1 - discount / 100)) : Math.round(p.price * 1.15);
+            return `
+                <div class="discount-card">
+                    <div class="discount-badge">${discount}٪</div>
+                    <a href="/product/${p.id}">
+                        <img src="${imageUrl}" alt="${escapeHtml(p.title)}">
+                    </a>
+                    <h4>${escapeHtml(p.title)}</h4>
+                    <div class="discount-rating">⭐ ${p.rating > 0 ? p.rating.toFixed(1) : '۵.۰'}</div>
+                    <div class="discount-prices">
+                        <del>${Number(oldPrice).toLocaleString('fa-IR')}</del>
+                        <span>${Number(p.price).toLocaleString('fa-IR')} تومان</span>
+                    </div>
+                    <button onclick="addToCart(${p.id})" class="mini-cart-btn" title="افزودن به سبد خرید">🛒</button>
+                </div>
+            `;
+        };
+
+        const discountsHTML = discountProducts.map(renderDiscountCard).join('');
         let productsHTML = '';
         if (rows.length === 0) {
-            productsHTML = `<h2 style="text-align:center; width:100%; color:#be185d; margin-top:50px; margin-bottom: 50px;">محصولی با این مشخصات پیدا نشد.</h2>`;
+            productsHTML = `<h2 style="text-align:center; width:100%; color:#4b1526; margin:40px 0;">محصولی با این مشخصات پیدا نشد.</h2>`;
         } else {
             rows.forEach(p => {
-                const imageUrl = p.image_url ? escapeHtml(p.image_url) : 'https://placehold.co/250x200/png?text=No+Image';
-                const stars = p.rating > 0 ? `⭐ ${p.rating.toFixed(1)}` : 'بدون امتیاز';
-
+                const imageUrl = p.image_url ? escapeHtml(p.image_url) : 'https://placehold.co/250x250/png?text=No+Image';
                 const discount = p.discount ? parseInt(p.discount) : 0;
                 const isNew = (p.is_new === 1 || p.is_new === null || p.is_new === undefined);
                 let badgesHTML = '';
@@ -249,57 +286,133 @@ app.get('/', (req, res) => {
                     badgesHTML += `<span class="badge-discount">${discount}٪ تخفیف</span>`;
                     oldPriceHTML = `<del class="old-price">${Number(oldPrice).toLocaleString('fa-IR')} تومان</del>`;
                 }
-                if (isNew) {
-                    badgesHTML += `<span class="badge-new">جدید</span>`;
-                }
+                if (isNew) badgesHTML += `<span class="badge-new">جدید</span>`;
                 const installment = Math.round(p.price / 4);
 
                 productsHTML += `
                     <div class="product-card">
                         <div class="card-badges">${badgesHTML}</div>
-                        <a href="/product/${p.id}" style="text-decoration:none; color:inherit;">
+                        <a href="/product/${p.id}">
                             <img src="${imageUrl}" alt="${escapeHtml(p.title)}">
                             <h3>${escapeHtml(p.title)}</h3>
                         </a>
-                        <div style="font-size: 13px; color: #f59e0b; margin-bottom: 5px;">${stars}</div>
+                        <div class="card-rating">⭐ ${p.rating > 0 ? p.rating.toFixed(1) : '۵.۰'}</div>
                         ${oldPriceHTML}
-                        <p class="price">${escapeHtml(p.price)} تومان</p>
+                        <p class="price">${Number(p.price).toLocaleString('fa-IR')} تومان</p>
                         <span class="installment-text">هر قسط ۴ ماهه: ${installment.toLocaleString('fa-IR')} تومان</span>
-                        <button onclick="addToCart(${p.id})" class="btn btn-pink">افزودن به سبد خرید</button>
+                        <button onclick="addToCart(${p.id})" class="btn btn-plum">افزودن به سبد خرید</button>
                     </div>
                 `;
             });
         }
-        res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>Rose Shop</title><link rel="stylesheet" href="/style.css"></head><body>${getHeader(req)}
-<section class="hero-banner">
-    <div class="hero-content">
-        <h2>زیبایی پوستت از مراقبت درست شروع می‌شه</h2>
-        <p>جدیدترین محصولات آرایشی و بهداشتی با ضمانت اصالت کالا</p>
-        <a href="#products" class="hero-btn">مشاهده محصولات</a>
-    </div>
-</section>
-<div class="products-grid" id="products">${productsHTML}</div>
-${getFooter()}
-<script>
-function addToCart(productId) {
-    fetch('/api/cart', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ productId: productId })
-    })
-    .then(response => response.json())
-    .then(data => {
-        if(data.success) {
-            alert('محصول با موفقیت به سبد خرید اضافه شد! 🛒');
-            location.reload();
-        }
-    });
-}
-</script>
-</body></html>`);
+
+        // دسته‌بندی‌های ۸ گانه
+        const categoryCards = [
+            { title: 'آرایش صورت', link: '/?category=آرایشی', img: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=400&q=80' },
+            { title: 'آرایش چشم و ابرو', link: '/?category=آرایشی', img: 'https://images.unsplash.com/photo-1631214524020-7e18db9a8f92?auto=format&fit=crop&w=400&q=80' },
+            { title: 'آرایش لب', link: '/?category=آرایشی', img: 'https://images.unsplash.com/photo-1586495777744-4413f21062fa?auto=format&fit=crop&w=400&q=80' },
+            { title: 'مراقبت از پوست', link: '/?category=مراقبت پوست', img: 'https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=400&q=80' },
+            { title: 'مراقبت از مو', link: '/?category=بهداشتی', img: 'https://images.unsplash.com/photo-1522338242992-e1a54906a8da?auto=format&fit=crop&w=400&q=80' },
+            { title: 'عطر و ادکلن', link: '/?category=بهداشتی', img: 'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80' },
+            { title: 'ابزار آرایشی', link: '/?category=آرایشی', img: 'https://images.unsplash.com/photo-1512496015851-a90fb38ba796?auto=format&fit=crop&w=400&q=80' },
+            { title: 'برندها', link: '/#products', img: 'https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?auto=format&fit=crop&w=400&q=80' }
+        ];
+
+        const categoriesHTML = categoryCards.map(c => `
+            <a href="${c.link}" class="cat-card">
+                <div class="cat-img-wrap">
+                    <img src="${c.img}" alt="${c.title}">
+                </div>
+                <span>${c.title}</span>
+            </a>
+        `).join('');
+
+        res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>Rose Shop | فروشگاه آرایشی و بهداشتی</title><link rel="stylesheet" href="/style.css"></head><body>
+            ${getHeader(req)}
+            <!-- بنر اصلی (Hero) -->
+            <section class="lux-hero">
+                <div class="lux-hero-overlay">
+                    <h2>دنیایی از کیفیت و زیبایی، به انتخاب شما</h2>
+                    <p>مجموعه‌ای از بهترین محصولات آرایشی و بهداشتی، برای تجربه‌ای متفاوت از زیبایی و لطافت.</p>
+                    <div class="lux-hero-btns">
+                        <a href="#products" class="lux-btn-solid">مشاهده محصولات</a>
+                        <a href="/contact" class="lux-btn-outline">دریافت مشاوره</a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- دسته‌بندی‌های ۸ گانه -->
+            <section id="categories" class="cat-section">
+                <div class="cat-grid">
+                    ${categoriesHTML}
+                </div>
+            </section>
+
+            <!-- بخش تخفیفات روزانه (زرشکی تیره) -->
+            <section id="discounts" class="daily-discount-section">
+                <div class="discount-right">
+                    <h2>تخفیفات روزانه</h2>
+                    <p>خرید بهترین و جدیدترین محصولات آرایشی و مراقبتی با کیفیت ویژه</p>
+                    <a href="#products" class="lux-btn-light">مشاهده همه محصولات</a>
+                </div>
+                <div class="discount-cards-wrap">
+                    ${discountsHTML}
+                </div>
+            </section>
+
+            <!-- بخش پرفروش‌ترین‌ها و همه محصولات -->
+            <section id="products" class="best-sellers-section">
+                <div class="section-header-row">
+                    <h2>پرفروش‌ترین‌ها</h2>
+                    <a href="/">مشاهده همه</a>
+                </div>
+                <div class="filter-pills">
+                    <a href="/" class="${!categoryFilter ? 'active' : ''}">همه</a>
+                    <a href="/?category=آرایشی" class="${categoryFilter === 'آرایشی' ? 'active' : ''}">آرایشی</a>
+                    <a href="/?category=مراقبت پوست" class="${categoryFilter === 'مراقبت پوست' ? 'active' : ''}">مراقبت از پوست</a>
+                    <a href="/?category=بهداشتی" class="${categoryFilter === 'بهداشتی' ? 'active' : ''}">بهداشتی</a>
+                </div>
+                <div class="products-grid">${productsHTML}</div>
+            </section>
+
+            <!-- دو بنر پایین صفحه -->
+            <section class="promo-duo">
+                <a href="/?category=مراقبت پوست" class="promo-banner" style="background-image:url('https://images.unsplash.com/photo-1571781926291-c477ebfd024b?auto=format&fit=crop&w=800&q=80');">
+                    <div class="promo-text">
+                        <h3>کالکشن ویژه مراقبت پوست</h3>
+                        <span>تا ۳۰٪ تخفیف ویژه</span>
+                    </div>
+                </a>
+                <a href="/?category=آرایشی" class="promo-banner" style="background-image:url('https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=800&q=80');">
+                    <div class="promo-text">
+                        <h3>عطر و آرایش لوکس</h3>
+                        <span>ماندگاری و اصالت تضمینی</span>
+                    </div>
+                </a>
+            </section>
+
+            ${getFooter()}
+            <script>
+            function addToCart(productId) {
+                fetch('/api/cart', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ productId: productId })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if(data.success) {
+                        alert('محصول با موفقیت به سبد خرید اضافه شد! 🛒');
+                        location.reload();
+                    }
+                });
+            }
+            </script>
+        </body></html>`);
     });
 });
 
+// ==================== جزئیات محصول ====================
 app.get('/product/:id', (req, res) => {
     const productId = req.params.id;
     db.get(`SELECT * FROM products WHERE id = ?`, [productId], (err, product) => {
@@ -315,15 +428,15 @@ app.get('/product/:id', (req, res) => {
                 reviewsHTML += `<div style="background: #fdf2f8; padding: 15px; border-radius: 10px; margin-bottom: 15px;"><div style="display: flex; justify-content: space-between; margin-bottom: 10px;"><strong>${escapeHtml(r.user_name)}</strong><span style="color: #f59e0b;">${starsStr}</span></div><p style="color: #4a5568;">${formattedComment}</p><small style="color: gray; display: block; margin-top: 10px;">${r.review_date}</small></div>`;
             });
 
-            let reviewFormHTML = req.session.user ?
-                `<div style="margin-top: 30px; background: white; padding: 20px; border-radius: 10px; border: 1px solid #eee;">
-                    <h3 style="color: #be185d; margin-bottom: 15px;">ثبت نظر و امتیاز</h3>
+            let reviewFormHTML = req.session.user ? `
+                <div style="margin-top: 30px; background: white; padding: 20px; border-radius: 10px; border: 1px solid #eee;">
+                    <h3 style="color: #4b1526; margin-bottom: 15px;">ثبت نظر و امتیاز</h3>
                     <form action="/product/${product.id}/review" method="POST" style="display: flex; flex-direction: column; gap: 15px;">
                         <div><label>امتیاز شما:</label><select name="rating" required style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #ccc;"><option value="5">⭐⭐⭐⭐⭐ (عالی)</option><option value="4">⭐⭐⭐⭐ (خوب)</option><option value="3">⭐⭐⭐ (متوسط)</option><option value="2">⭐⭐ (ضعیف)</option><option value="1">⭐ (خیلی ضعیف)</option></select></div>
                         <div><label>نظر شما:</label><textarea name="comment" rows="3" required style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #ccc;"></textarea></div>
-                        <button type="submit" class="btn btn-pink">ثبت نظر</button>
+                        <button type="submit" class="btn btn-plum">ثبت نظر</button>
                     </form>
-                </div>` : `<div style="margin-top: 30px; text-align: center; padding: 20px; background: #fdf2f8; border-radius: 10px;"><p>برای ثبت نظر ابتدا <a href="/login" style="color: #ec4899; font-weight: bold;">وارد شوید</a>.</p></div>`;
+                </div>` : `<div style="margin-top: 30px; text-align: center; padding: 20px; background: #fdf2f8; border-radius: 10px;"><p>برای ثبت نظر ابتدا <a href="/login" style="color: #6b1d35; font-weight: bold;">وارد شوید</a>.</p></div>`;
 
             res.send(`
                 <!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>${escapeHtml(product.title)}</title><link rel="stylesheet" href="/style.css"></head><body>
@@ -331,10 +444,10 @@ app.get('/product/:id', (req, res) => {
                     <div class="product-detail">
                         <div class="product-image"><img src="${imageUrl}" alt="${escapeHtml(product.title)}"></div>
                         <div class="product-info">
-                            <h1 style="color:#be185d; margin-bottom: 10px;">${escapeHtml(product.title)}</h1>
+                            <h1 style="color:#4b1526; margin-bottom: 10px;">${escapeHtml(product.title)}</h1>
                             <p style="font-size: 20px; color: #f59e0b; margin-bottom: 10px;">${product.rating > 0 ? '⭐ ' + product.rating.toFixed(1) + ' از ۵' : 'بدون امتیاز'}</p>
                             <p style="font-size: 24px; font-weight: bold; color: #4a5568; margin-bottom: 20px;">${escapeHtml(product.price)} تومان</p>
-
+                            
                             <div style="margin-bottom: 20px;">
                                 ${product.brand ? `<div class="spec-row"><div class="spec-title">برند:</div><div class="spec-value">${escapeHtml(product.brand)}</div></div>` : ''}
                                 ${product.category ? `<div class="spec-row"><div class="spec-title">دسته‌بندی:</div><div class="spec-value">${escapeHtml(product.category)}</div></div>` : ''}
@@ -343,28 +456,29 @@ app.get('/product/:id', (req, res) => {
                                 ${product.ingredients ? `<div class="spec-row"><div class="spec-title">ترکیبات:</div><div class="spec-value">${escapeHtml(product.ingredients).replace(/\n/g, '<br>')}</div></div>` : ''}
                             </div>
 
-                            <h3 style="color:#be185d; margin-bottom: 10px;">توضیحات:</h3>
+                            <h3 style="color:#4b1526; margin-bottom: 10px;">توضیحات:</h3>
                             <p style="color: gray; line-height: 1.6; margin-bottom: 20px;">${escapeHtml(product.description).replace(/\n/g, '<br>') || 'توضیحاتی ثبت نشده است.'}</p>
 
-                            ${product.benefits ? `<h3 style="color:#be185d; margin-bottom: 10px;">فواید:</h3><p style="color: gray; line-height: 1.6; margin-bottom: 20px;">${escapeHtml(product.benefits).replace(/\n/g, '<br>')}</p>` : ''}
-                            ${product.how_to_use ? `<h3 style="color:#be185d; margin-bottom: 10px;">نحوه استفاده:</h3><p style="color: gray; line-height: 1.6; margin-bottom: 20px;">${escapeHtml(product.how_to_use).replace(/\n/g, '<br>')}</p>` : ''}
+                            ${product.benefits ? `<h3 style="color:#4b1526; margin-bottom: 10px;">فواید:</h3><p style="color: gray; line-height: 1.6; margin-bottom: 20px;">${escapeHtml(product.benefits).replace(/\n/g, '<br>')}</p>` : ''}
+                            ${product.how_to_use ? `<h3 style="color:#4b1526; margin-bottom: 10px;">نحوه استفاده:</h3><p style="color: gray; line-height: 1.6; margin-bottom: 20px;">${escapeHtml(product.how_to_use).replace(/\n/g, '<br>')}</p>` : ''}
 
-                            <button onclick="addToCart(${product.id})" class="btn btn-pink" style="font-size: 18px; padding: 15px; margin-top: auto;">🛒 افزودن به سبد خرید</button>
+                            <button onclick="addToCart(${product.id})" class="btn btn-plum" style="font-size: 18px; padding: 15px; margin-top: auto;">🛒 افزودن به سبد خرید</button>
                         </div>
                     </div>
 
                     <div class="container" style="max-width: 1000px; margin-bottom: 50px;">
-                        <h2 style="color: #be185d; margin-bottom: 20px;">💬 نظرات مشتریان</h2>
+                        <h2 style="color: #4b1526; margin-bottom: 20px;">💬 نظرات مشتریان</h2>
                         ${reviewsHTML}
                         ${reviewFormHTML}
                     </div>
                     ${getFooter()}
                     <script>function addToCart(productId) { fetch('/api/cart', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ productId: productId }) }).then(response => response.json()).then(data => { if(data.success) { alert('محصول با موفقیت به سبد خرید اضافه شد! 🛒'); location.reload(); } }); }</script>
-                </body></html>`
-            );
+                </body></html>
+            `);
         });
     });
 });
+
 app.post('/product/:id/review', (req, res) => {
     if (!req.session.user) return res.redirect('/login');
     const productId = req.params.id;
@@ -382,17 +496,18 @@ app.post('/product/:id/review', (req, res) => {
         });
 });
 
+// ==================== سبد خرید و پرداخت ====================
 app.post('/api/cart', (req, res) => { myCart.push(req.body.productId); res.json({ success: true }); });
 app.get('/remove-from-cart/:id', (req, res) => { const index = myCart.indexOf(parseInt(req.params.id)); if (index > -1) myCart.splice(index, 1); res.redirect('/cart'); });
 
 app.get('/cart', (req, res) => {
-    if (myCart.length === 0) return res.send(`<body>${getHeader(req)}<div style="text-align:center; padding-top:50px; min-height: 60vh;"><h2>سبد خرید شما خالی است! 🛒</h2><a href="/" class="btn btn-pink" style="max-width:200px; display:inline-block;">بازگشت به فروشگاه</a></div>${getFooter()}</body>`);
+    if (myCart.length === 0) return res.send(`<body>${getHeader(req)}<div style="text-align:center; padding-top:50px; min-height: 60vh;"><h2>سبد خرید شما خالی است! 🛒</h2><a href="/" class="btn btn-plum" style="max-width:200px; display:inline-block; margin-top:15px;">بازگشت به فروشگاه</a></div>${getFooter()}</body>`);
     const placeholders = myCart.map(() => '?').join(',');
     db.all(`SELECT * FROM products WHERE id IN (${placeholders})`, myCart, (err, rows) => {
         if (err) return res.status(500).send('Database error');
         let cartHTML = '', totalPrice = 0;
-        rows.forEach(p => { totalPrice += p.price; cartHTML += `<tr><td><a href="/remove-from-cart/${p.id}" class="btn btn-red" style="padding:5px 10px; font-size:14px; width:auto;">حذف</a></td><td>1</td><td><div style="display:flex; align-items:center; gap:15px;"><img src="${p.image_url || 'https://placehold.co/100x100'}" style="width:60px; height:60px; object-fit:cover; border-radius:5px;"><div><strong style="color:#be185d;">${escapeHtml(p.title)}</strong><br><span style="font-size:14px; color:gray;">${escapeHtml(p.price)} تومان</span></div></div></td></tr>`; });
-        res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>سبد خرید</title><link rel="stylesheet" href="/style.css"></head><body>${getHeader(req)}<div class="container" style="margin-bottom: 50px;"><h2 style="text-align:center; margin-bottom:20px;">محصولات سبد خرید شما</h2><table><thead><tr><th>حذف</th><th>تعداد</th><th>مشخصات محصول</th></tr></thead><tbody>${cartHTML}</tbody></table><div style="text-align:left; margin-top:20px; border-top:2px solid #eee; padding-top:20px;"><h3 style="margin-bottom:15px;">مبلغ کل: <span style="color:#ec4899;">${totalPrice} تومان</span></h3><a href="/checkout" class="btn btn-green" style="display:inline-block; width:auto; padding:12px 30px;">ادامه فرآیند خرید</a></div></div>${getFooter()}</body></html>`);
+        rows.forEach(p => { totalPrice += p.price; cartHTML += `<tr><td><a href="/remove-from-cart/${p.id}" class="btn btn-red" style="padding:5px 10px; font-size:14px; width:auto;">حذف</a></td><td>1</td><td><div style="display:flex; align-items:center; gap:15px;"><img src="${p.image_url || 'https://placehold.co/100x100'}" style="width:60px; height:60px; object-fit:cover; border-radius:5px;"><div><strong style="color:#4b1526;">${escapeHtml(p.title)}</strong><br><span style="font-size:14px; color:gray;">${escapeHtml(p.price)} تومان</span></div></div></td></tr>`; });
+        res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>سبد خرید</title><link rel="stylesheet" href="/style.css"></head><body>${getHeader(req)}<div class="container" style="margin-bottom: 50px;"><h2 style="text-align:center; margin-bottom:20px;">محصولات سبد خرید شما</h2><table><thead><tr><th>حذف</th><th>تعداد</th><th>مشخصات محصول</th></tr></thead><tbody>${cartHTML}</tbody></table><div style="text-align:left; margin-top:20px; border-top:2px solid #eee; padding-top:20px;"><h3 style="margin-bottom:15px;">مبلغ کل: <span style="color:#6b1d35;">${totalPrice} تومان</span></h3><a href="/checkout" class="btn btn-green" style="display:inline-block; width:auto; padding:12px 30px;">ادامه فرآیند خرید</a></div></div>${getFooter()}</body></html>`);
     });
 });
 
@@ -407,7 +522,7 @@ app.post('/payment', (req, res) => {
     db.all(`SELECT price FROM products WHERE id IN (${placeholders})`, myCart, (err, rows) => {
         if (err) return res.status(500).send('خطا در محاسبه');
         let totalPrice = rows.reduce((sum, row) => sum + row.price, 0);
-        res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>درگاه پرداخت</title><link rel="stylesheet" href="/style.css"><style>.gateway-card { background: white; max-width: 400px; margin: 50px auto; border-radius: 15px; box-shadow: 0 10px 20px rgba(0,0,0,0.1); overflow: hidden; } .gateway-header { background: #e11d48; color: white; padding: 20px; text-align: center; } .gateway-body { padding: 20px; } .gateway-body input { margin-bottom: 15px; text-align: left; direction: ltr; }</style></head><body><div class="gateway-card"><div class="gateway-header"><h2 style="margin:0;">درگاه پرداخت شبیه‌سازی شده</h2><p>مبلغ: ${totalPrice} تومان</p></div><div class="gateway-body"><form action="/verify-payment" method="POST"><input type="hidden" name="first_name" value="${first_name}"><input type="hidden" name="last_name" value="${last_name}"><input type="hidden" name="mobile" value="${mobile}"><input type="hidden" name="phone" value="${phone}"><input type="hidden" name="province" value="${province}"><input type="hidden" name="city" value="${city}"><input type="hidden" name="address" value="${address}"><input type="hidden" name="postal_code" value="${postal_code}"><input type="hidden" name="notes" value="${notes}"><input type="hidden" name="total_price" value="${totalPrice}"><label>شماره کارت</label><input type="text" placeholder="0000-0000-0000-0000" required maxlength="19"><label>CVV2</label><input type="text" placeholder="***" required maxlength="4"><label>تاریخ انقضا</label><input type="text" placeholder="MM/YY" required maxlength="5"><button type="submit" class="btn btn-green" style="margin-top:10px;">پرداخت و ثبت نهایی</button></form></div></div>${getFooter()}</body></html>`);
+        res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>درگاه پرداخت</title><link rel="stylesheet" href="/style.css"><style>.gateway-card { background: white; max-width: 400px; margin: 50px auto; border-radius: 15px; box-shadow: 0 10px 20px rgba(0,0,0,0.1); overflow: hidden; } .gateway-header { background: #4b1526; color: white; padding: 20px; text-align: center; } .gateway-body { padding: 20px; } .gateway-body input { margin-bottom: 15px; text-align: left; direction: ltr; }</style></head><body><div class="gateway-card"><div class="gateway-header"><h2 style="margin:0;">درگاه پرداخت شبیه‌سازی شده</h2><p>مبلغ: ${totalPrice} تومان</p></div><div class="gateway-body"><form action="/verify-payment" method="POST"><input type="hidden" name="first_name" value="${first_name}"><input type="hidden" name="last_name" value="${last_name}"><input type="hidden" name="mobile" value="${mobile}"><input type="hidden" name="phone" value="${phone}"><input type="hidden" name="province" value="${province}"><input type="hidden" name="city" value="${city}"><input type="hidden" name="address" value="${address}"><input type="hidden" name="postal_code" value="${postal_code}"><input type="hidden" name="notes" value="${notes}"><input type="hidden" name="total_price" value="${totalPrice}"><label>شماره کارت</label><input type="text" placeholder="0000-0000-0000-0000" required maxlength="19"><label>CVV2</label><input type="text" placeholder="***" required maxlength="4"><label>تاریخ انقضا</label><input type="text" placeholder="MM/YY" required maxlength="5"><button type="submit" class="btn btn-green" style="margin-top:10px;">پرداخت و ثبت نهایی</button></form></div></div>${getFooter()}</body></html>`);
     });
 });
 
@@ -418,13 +533,13 @@ app.post('/verify-payment', (req, res) => {
     db.run(`INSERT INTO orders (first_name, last_name, mobile, phone, province, city, address, postal_code, notes, total_price, cart_items, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [first_name, last_name, mobile, phone, province, city, address, postal_code, notes, total_price, cartString, user_id], function (err) {
         if (err) return res.status(500).send('خطا در ذخیره سفارش');
         myCart = [];
-        res.send(`<body>${getHeader(req)}<div style="text-align:center; margin-top:100px; min-height: 60vh;"><h1 style="color:#10b981; margin-bottom:20px;">پرداخت با موفقیت انجام شد و سفارش ثبت گردید! 🎉</h1><p style="margin-bottom:20px;">شماره پیگیری سفارش شما: <strong>${this.lastID}</strong></p><a href="/" class="btn btn-pink" style="display:inline-block; width:auto; padding:12px 30px;">بازگشت به فروشگاه</a><br><a href="/my-orders" class="btn btn-green" style="display:inline-block; width:auto; padding:12px 30px; margin-top:10px;">مشاهده سوابق خرید</a></div>${getFooter()}</body>`);
+        res.send(`<body>${getHeader(req)}<div style="text-align:center; margin-top:100px; min-height: 60vh;"><h1 style="color:#10b981; margin-bottom:20px;">پرداخت با موفقیت انجام شد و سفارش ثبت گردید! 🎉</h1><p style="margin-bottom:20px;">شماره پیگیری سفارش شما: <strong>${this.lastID}</strong></p><a href="/" class="btn btn-plum" style="display:inline-block; width:auto; padding:12px 30px;">بازگشت به فروشگاه</a><br><a href="/my-orders" class="btn btn-green" style="display:inline-block; width:auto; padding:12px 30px; margin-top:10px;">مشاهده سوابق خرید</a></div>${getFooter()}</body>`);
     });
 });
 
 // ==================== پنل ادمین ====================
 app.get('/admin', (req, res) => {
-    res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>ورود ادمین</title><link rel="stylesheet" href="/style.css"><style>body{display:flex; justify-content:center; align-items:center; height:100vh;}</style></head><body><div class="form-container" style="width: 350px;"><h2 style="text-align:center; margin-bottom:20px;">پنل مدیریت Rose Shop</h2><form action="/admin/login" method="POST" style="display:flex; flex-direction:column; gap:15px;"><input type="text" name="username" placeholder="نام کاربری" required><input type="password" name="password" placeholder="رمز عبور" required><button type="submit" class="btn btn-pink">ورود</button></form></div>${getFooter()}</body></html>`);
+    res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>ورود ادمین</title><link rel="stylesheet" href="/style.css"><style>body{display:flex; justify-content:center; align-items:center; height:100vh;}</style></head><body><div class="form-container" style="width: 350px;"><h2 style="text-align:center; margin-bottom:20px;">پنل مدیریت Rose Shop</h2><form action="/admin/login" method="POST" style="display:flex; flex-direction:column; gap:15px;"><input type="text" name="username" placeholder="نام کاربری" required><input type="password" name="password" placeholder="رمز عبور" required><button type="submit" class="btn btn-plum">ورود</button></form></div>${getFooter()}</body></html>`);
 });
 
 app.post('/admin/login', (req, res) => {
@@ -432,13 +547,13 @@ app.post('/admin/login', (req, res) => {
     const adminPass = process.env.ADMIN_PASSWORD || '123456';
 
     if (req.body.username === adminUser && req.body.password === adminPass) {
-        res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>داشبورد مدیریت</title><link rel="stylesheet" href="/style.css"><style>body{display:flex; justify-content:center; align-items:center; height:100vh;} .menu-card{background:white;padding:40px;border-radius:15px;box-shadow:0 5px 15px rgba(0,0,0,0.1);text-align:center; width:350px;} a{display:block; margin-bottom:15px;}</style></head><body><div class="menu-card"><h2 style="margin-bottom:25px;">🌹 خوش آمدید ادمین</h2><a href="/admin/ai-generator" class="btn" style="background: #8b5cf6;">🤖 سیستم زیبا محتوا (AI)</a><a href="/admin/add-product" class="btn btn-pink">➕ افزودن محصول جدید</a><a href="/admin/manage-products" class="btn btn-red">⚙️ مدیریت و ویرایش محصولات</a><a href="/admin/orders" class="btn btn-gray">📦 مشاهده و مدیریت سفارشات</a><a href="/" class="btn btn-green">🛍️ مشاهده سایت (صفحه اصلی)</a></div>${getFooter()}</body></html>`);
+        res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>داشبورد مدیریت</title><link rel="stylesheet" href="/style.css"><style>body{display:flex; justify-content:center; align-items:center; height:100vh;} .menu-card{background:white;padding:40px;border-radius:15px;box-shadow:0 5px 15px rgba(0,0,0,0.1);text-align:center; width:350px;} a{display:block; margin-bottom:15px;}</style></head><body><div class="menu-card"><h2 style="margin-bottom:25px;">🌹 خوش آمدید ادمین</h2><a href="/admin/ai-generator" class="btn" style="background: #8b5cf6;">🤖 سیستم زیبا محتوا (AI)</a><a href="/admin/add-product" class="btn btn-plum">➕ افزودن محصول جدید</a><a href="/admin/manage-products" class="btn btn-red">⚙️ مدیریت و ویرایش محصولات</a><a href="/admin/orders" class="btn btn-gray">📦 مشاهده و مدیریت سفارشات</a><a href="/" class="btn btn-green">🛍️ مشاهده سایت (صفحه اصلی)</a></div>${getFooter()}</body></html>`);
     } else {
         res.send(`<body>${getHeader(req)}<h1 style="text-align:center; margin-top:50px; color:red; font-family:tahoma;">نام کاربری یا رمز اشتباه است!</h1>${getFooter()}</body>`);
     }
 });
 
-// ==================== سیستم هوش مصنوعی (صفحه مستقل) ====================
+// ==================== سیستم هوش مصنوعی ====================
 app.get('/admin/ai-generator', (req, res) => {
     res.send(`
         <!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>سیستم زیبا محتوا</title>
@@ -449,7 +564,7 @@ app.get('/admin/ai-generator', (req, res) => {
             <div class="form-container" style="background: #f8f5ff; border: 2px solid #8b5cf6;">
                 <h2 style="text-align:center; margin-bottom:10px; color: #6b21a8;">🤖 سیستم زیبا محتوا</h2>
                 <p style="text-align:center; color: #6b7280; margin-bottom:20px; font-size:14px;">مشخصات محصول را وارد کنید تا هوش مصنوعی متن تبلیغاتی بسازد.</p>
-
+                
                 <form action="/admin/ai-generator" method="POST" style="display:flex; flex-direction:column; gap:15px;">
                     <div class="form-row"><div class="form-col"><input type="text" name="title" placeholder="نام محصول (مثلاً ضدآفتاب)" required></div><div class="form-col"><input type="text" name="brand" placeholder="برند"></div></div>
                     <div class="form-row"><div class="form-col"><input type="text" name="category" placeholder="دسته بندی"></div><div class="form-col"><input type="text" name="volume" placeholder="حجم"></div></div>
@@ -514,11 +629,11 @@ app.post('/admin/ai-generator', async (req, res) => {
         `);
     } catch (error) {
         console.error("AI Error:", error);
-        res.send(`<body>${getHeader(req)}<div style="text-align:center; margin-top:100px; min-height: 60vh;"><h1 style="color:red;">خطا در ارتباط با هوش مصنوعی!</h1><a href="/admin/ai-generator" class="btn btn-pink" style="display:inline-block; width:auto; padding:10px 30px; margin-top:20px;">تلاش مجدد</a></div>${getFooter()}</body>`);
+        res.send(`<body>${getHeader(req)}<div style="text-align:center; margin-top:100px; min-height: 60vh;"><h1 style="color:red;">خطا در ارتباط با هوش مصنوعی!</h1><a href="/admin/ai-generator" class="btn btn-plum" style="display:inline-block; width:auto; padding:10px 30px; margin-top:20px;">تلاش مجدد</a></div>${getFooter()}</body>`);
     }
 });
 
-// ==================== API تولید محتوا (برای صفحه ویرایش) ====================
+// ==================== API تولید محتوا ====================
 app.post('/admin/api/generate-ai-content', async (req, res) => {
     const { title, brand, category, volume, skin_type, ingredients, tone } = req.body;
     try {
@@ -542,7 +657,7 @@ app.post('/admin/api/generate-ai-content', async (req, res) => {
         (دستورالعمل کوتاه و کاربردی)
         INSTAGRAM:
         (کپشن اینستاگرام با ۵ هشتگ)
-
+        
         خروجی باید کاملاً به زبان فارسی و با لحن ${tone} باشد.
         `;
 
@@ -550,7 +665,6 @@ app.post('/admin/api/generate-ai-content', async (req, res) => {
             model: 'gemini-3.5-flash',
             contents: prompt,
         });
-
         const aiText = response.text;
 
         const descriptionMatch = aiText.match(/DESCRIPTION:([\s\S]*?)BENEFITS:/);
@@ -585,19 +699,19 @@ app.get('/admin/add-product', (req, res) => {
                     <div class="form-row"><div class="form-col"><input type="text" name="title" placeholder="نام محصول" required></div><div class="form-col"><input type="number" name="price" placeholder="قیمت" required></div></div>
                     <div class="form-row"><div class="form-col"><input type="text" name="brand" placeholder="برند"></div><div class="form-col"><select name="category" style="width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-family: inherit;"><option value="">دسته‌بندی...</option><option value="آرایشی">آرایشی</option><option value="بهداشتی">بهداشتی</option><option value="مراقبت پوست">مراقبت پوست</option></select></div></div>
                     <div class="form-row"><div class="form-col"><input type="number" name="stock" placeholder="موجودی"></div><div class="form-col"><input type="text" name="volume" placeholder="حجم"></div></div>
-
+                    
                     <div class="form-row">
-                        <div class="form-col"><label>درصد تخفیف (۰ تا ۱۰۰)</label><input type="number" name="discount" placeholder="مثلاً 10" min="0" max="100" value="0"></div>
+                        <div class="form-col"><label>درصد تخفیف (۰ تا ۱۰۰)</label><input type="number" name="discount" placeholder="مثلاً 10" min="0" max="99" value="0"></div>
                         <div class="form-col"><label>برچسب جدید؟</label><select name="is_new" style="width:100%; padding:12px; border:1px solid #ccc; border-radius:8px; font-family:inherit;"><option value="1">بله (جدید)</option><option value="0">خیر</option></select></div>
                     </div>
                     <textarea name="skin_type" rows="2" placeholder="نوع پوست / مورد هدف"></textarea>
                     <textarea name="ingredients" rows="3" placeholder="ترکیبات اصلی"></textarea>
                     <textarea name="benefits" rows="4" placeholder="فواید کلیدی"></textarea>
                     <textarea name="how_to_use" rows="4" placeholder="نحوه استفاده"></textarea>
-
+                    
                     <input type="file" name="product_image" accept="image/*" style="padding:10px; border:1px solid #ccc; border-radius:8px;">
                     <textarea name="description" placeholder="توضیحات" rows="4"></textarea>
-                    <button type="submit" class="btn btn-pink">ثبت محصول</button>
+                    <button type="submit" class="btn btn-plum">ثبت محصول</button>
                     <a href="/admin" style="text-align:center; color:gray; font-size:14px; margin-top:10px;">بازگشت</a>
                 </form>
             </div>
@@ -614,7 +728,7 @@ app.post('/admin/add-product', upload.single('product_image'), (req, res) => {
     const productIsNew = is_new ? parseInt(is_new) : 1;
     db.run(`INSERT INTO products (title, price, description, image_url, brand, category, stock, volume, skin_type, ingredients, benefits, how_to_use, discount, is_new) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [title, price, description, image_url, brand, category, productStock, volume, skin_type, ingredients, benefits, how_to_use, productDiscount, productIsNew], function (err) {
         if (err) return res.status(500).send('خطا');
-        res.send(`<body>${getHeader(req)}<div style="text-align:center; margin-top:50px; min-height:60vh;"><h1 style="color:#10b981; margin-bottom:20px;">محصول ذخیره شد!</h1><a href="/admin" class="btn btn-pink" style="display:inline-block; width:auto; padding:10px 30px;">بازگشت</a></div>${getFooter()}</body>`);
+        res.send(`<body>${getHeader(req)}<div style="text-align:center; margin-top:50px; min-height:60vh;"><h1 style="color:#10b981; margin-bottom:20px;">محصول ذخیره شد!</h1><a href="/admin" class="btn btn-plum" style="display:inline-block; width:auto; padding:10px 30px;">بازگشت</a></div>${getFooter()}</body>`);
     });
 });
 
@@ -623,9 +737,10 @@ app.get('/admin/manage-products', (req, res) => {
         if (err) return res.status(500).send('خطا');
         let productsHTML = rows.length === 0 ? '<tr><td colspan="4" style="text-align:center; padding:20px;">هیچ محصولی وجود ندارد.</td></tr>' : '';
         rows.forEach(p => { productsHTML += `<tr><td>${p.id}</td><td><strong>${escapeHtml(p.title)}</strong></td><td>${escapeHtml(p.price)} تومان</td><td style="display:flex; gap:5px;"><a href="/admin/edit-product/${p.id}" class="btn" style="padding:5px 10px; font-size:13px; width:auto; background:#3b82f6;">✏️ ویرایش</a><a href="/admin/delete-product/${p.id}" class="btn btn-red" style="padding:5px 10px; font-size:13px; width:auto;">🗑️ حذف</a></td></tr>`; });
-        res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>مدیریت محصولات</title><link rel="stylesheet" href="/style.css"></head><body>${getHeader(req)}<div class="container" style="max-width:900px; margin-bottom: 50px;"><h2 style="text-align:center; margin-bottom:20px;">⚙️ مدیریت محصولات</h2><table><thead><tr><th>آیدی</th><th>نام</th><th>قیمت</th><th>عملیات</th></tr></thead><tbody>${productsHTML}</tbody></table><div style="text-align:center; margin-top:20px;"><a href="/admin" class="btn btn-pink" style="display:inline-block; width:auto; padding:10px 30px;">بازگشت</a></div></div>${getFooter()}</body></html>`);
+        res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>مدیریت محصولات</title><link rel="stylesheet" href="/style.css"></head><body>${getHeader(req)}<div class="container" style="max-width:900px; margin-bottom: 50px;"><h2 style="text-align:center; margin-bottom:20px;">⚙️ مدیریت محصولات</h2><table><thead><tr><th>آیدی</th><th>نام</th><th>قیمت</th><th>عملیات</th></tr></thead><tbody>${productsHTML}</tbody></table><div style="text-align:center; margin-top:20px;"><a href="/admin" class="btn btn-plum" style="display:inline-block; width:auto; padding:10px 30px;">بازگشت</a></div></div>${getFooter()}</body></html>`);
     });
 });
+
 app.get('/admin/edit-product/:id', (req, res) => {
     db.get(`SELECT * FROM products WHERE id = ?`, [req.params.id], (err, product) => {
         if (err || !product) return res.status(404).send('پیدا نشد');
@@ -637,7 +752,7 @@ app.get('/admin/edit-product/:id', (req, res) => {
             <!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>ویرایش</title>
             <link rel="stylesheet" href="/style.css">
             <style>
-                body{display:flex; flex-direction:column; min-height:100vh;}
+                body{display:flex; flex-direction:column; min-height:100vh;} 
                 .form-container{margin: auto; max-height: 90vh; overflow-y: auto; width: 600px;}
                 .ai-box { background: #f8f5ff; border: 2px dashed #8b5cf6; padding: 15px; border-radius: 10px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
             </style>
@@ -646,7 +761,7 @@ app.get('/admin/edit-product/:id', (req, res) => {
                 ${getHeader(req)}
                 <div class="form-container">
                     <h2 style="text-align:center; margin-bottom:20px;">ویرایش: ${escapeHtml(product.title)}</h2>
-
+                    
                     <div class="ai-box">
                         <div>
                             <strong style="color: #6b21a8;">🪄 تولید محتوا با هوش مصنوعی</strong><br>
@@ -664,7 +779,7 @@ app.get('/admin/edit-product/:id', (req, res) => {
 
                     <form action="/admin/edit-product/${product.id}" method="POST" enctype="multipart/form-data" style="display:flex; flex-direction:column; gap:15px;">
                         <input type="hidden" name="existing_image" value="${product.image_url}">
-
+                        
                         <div class="form-row">
                             <div class="form-col"><label>نام محصول</label><input type="text" id="ai-title" name="title" value="${escapeHtml(product.title)}" required></div>
                             <div class="form-col"><label>قیمت</label><input type="number" name="price" value="${product.price}" required></div>
@@ -677,20 +792,20 @@ app.get('/admin/edit-product/:id', (req, res) => {
                             <div class="form-col"><label>موجودی</label><input type="number" name="stock" value="${product.stock || 0}"></div>
                             <div class="form-col"><label>حجم</label><input type="text" id="ai-volume" name="volume" value="${escapeHtml(product.volume || '')}"></div>
                         </div>
+
                         <div class="form-row">
-                            <div class="form-col"><label>درصد تخفیف (۰ تا ۱۰۰)</label><input type="number" name="discount" min="0" max="100" value="${product.discount || 0}"></div>
+                            <div class="form-col"><label>درصد تخفیف (۰ تا ۹۹)</label><input type="number" name="discount" min="0" max="99" value="${product.discount || 0}"></div>
                             <div class="form-col"><label>برچسب جدید؟</label><select name="is_new" style="width:100%; padding:12px; border:1px solid #ccc; border-radius:8px; font-family:inherit;"><option value="1" ${product.is_new == 1 ? 'selected' : ''}>بله (جدید)</option><option value="0" ${product.is_new == 0 ? 'selected' : ''}>خیر</option></select></div>
                         </div>
-
+                        
                         <label>نوع پوست / مورد هدف</label>
                         <textarea id="ai-skin" name="skin_type" rows="2">${escapeHtml(product.skin_type || '')}</textarea>
-
+                        
                         <label>ترکیبات اصلی</label>
                         <textarea id="ai-ingredients" name="ingredients" rows="3">${escapeHtml(product.ingredients || '')}</textarea>
-
                         <label>فواید کلیدی (توسط AI پر می‌شود)</label>
                         <textarea id="ai-benefits" name="benefits" rows="4">${escapeHtml(product.benefits || '')}</textarea>
-
+                        
                         <label>نحوه استفاده (توسط AI پر می‌شود)</label>
                         <textarea id="ai-how" name="how_to_use" rows="4">${escapeHtml(product.how_to_use || '')}</textarea>
 
@@ -699,16 +814,16 @@ app.get('/admin/edit-product/:id', (req, res) => {
                             <img src="${product.image_url}" style="width:80px; border-radius:5px; margin-bottom:10px;"><br>
                             <input type="file" name="product_image" accept="image/*" style="padding:10px; border:1px solid #ccc; border-radius:8px;">
                         </div>
-
+                        
                         <label>توضیحات (توسط AI پر می‌شود)</label>
                         <textarea id="ai-desc" name="description" rows="4">${escapeHtml(product.description || '')}</textarea>
-
+                        
                         <button type="submit" class="btn btn-green">ذخیره تغییرات</button>
                         <a href="/admin/manage-products" style="text-align:center; color:gray; font-size:14px; margin-top:10px;">انصراف</a>
                     </form>
                 </div>
                 ${getFooter()}
-
+                
                 <script>
                     document.getElementById('generate-btn').addEventListener('click', async function() {
                         const btn = this;
@@ -718,7 +833,7 @@ app.get('/admin/edit-product/:id', (req, res) => {
                         const skin_type = document.getElementById('ai-skin').value;
                         const ingredients = document.getElementById('ai-ingredients').value;
                         const tone = document.getElementById('ai-tone').value;
-
+                        
                         if(!title) {
                             alert('لطفا ابتدا نام محصول را وارد کنید.');
                             return;
@@ -735,9 +850,9 @@ app.get('/admin/edit-product/:id', (req, res) => {
                                 headers: { 'Content-Type': 'application/json' },
                                 body: JSON.stringify({ title, brand, volume, skin_type, ingredients, tone })
                             });
-
+                            
                             const data = await response.json();
-
+                            
                             if(response.ok) {
                                 document.getElementById('ai-desc').value = data.description;
                                 document.getElementById('ai-benefits').value = data.benefits;
@@ -781,9 +896,9 @@ app.get('/admin/orders', (req, res) => {
         rows.forEach(o => {
             const customerName = o.user_name ? o.user_name : 'مهمان';
             const currentStatus = o.status || 'در حال پردازش';
-            ordersHTML += `<tr><td>${o.id}</td><td>${customerName}<br><small style="color:gray;">${escapeHtml(o.mobile)}</small></td><td>${escapeHtml(o.first_name)} ${escapeHtml(o.last_name)}</td><td style="font-size:14px;">${escapeHtml(o.province)} - ${escapeHtml(o.city)}<br><small style="color:gray;">${escapeHtml(o.address)}</small></td><td style="font-weight:bold; color:#ec4899;">${escapeHtml(o.total_price)} تومان</td><td style="font-size:12px; color:gray;">${o.order_date}</td><td><form action="/admin/update-order-status/${o.id}" method="POST" style="display:flex; gap:5px;"><select name="status" style="padding:5px; border-radius:5px; border:1px solid #ccc; font-family:inherit;"><option value="در حال پردازش" ${currentStatus === 'در حال پردازش' ? 'selected' : ''}>در حال پردازش</option><option value="ارسال شده" ${currentStatus === 'ارسال شده' ? 'selected' : ''}>ارسال شده</option><option value="تحویل داده شده" ${currentStatus === 'تحویل داده شده' ? 'selected' : ''}>تحویل داده شده</option><option value="لغو شده" ${currentStatus === 'لغو شده' ? 'selected' : ''}>لغو شده</option></select><button type="submit" class="btn" style="padding:5px 10px; width:auto; background:#3b82f6; font-size:12px;">ذخیره</button></form></td></tr>`;
+            ordersHTML += `<tr><td>${o.id}</td><td>${customerName}<br><small style="color:gray;">${escapeHtml(o.mobile)}</small></td><td>${escapeHtml(o.first_name)} ${escapeHtml(o.last_name)}</td><td style="font-size:14px;">${escapeHtml(o.province)} - ${escapeHtml(o.city)}<br><small style="color:gray;">${escapeHtml(o.address)}</small></td><td style="font-weight:bold; color:#6b1d35;">${escapeHtml(o.total_price)} تومان</td><td style="font-size:12px; color:gray;">${o.order_date}</td><td><form action="/admin/update-order-status/${o.id}" method="POST" style="display:flex; gap:5px;"><select name="status" style="padding:5px; border-radius:5px; border:1px solid #ccc; font-family:inherit;"><option value="در حال پردازش" ${currentStatus === 'در حال پردازش' ? 'selected' : ''}>در حال پردازش</option><option value="ارسال شده" ${currentStatus === 'ارسال شده' ? 'selected' : ''}>ارسال شده</option><option value="تحویل داده شده" ${currentStatus === 'تحویل داده شده' ? 'selected' : ''}>تحویل داده شده</option><option value="لغو شده" ${currentStatus === 'لغو شده' ? 'selected' : ''}>لغو شده</option></select><button type="submit" class="btn" style="padding:5px 10px; width:auto; background:#3b82f6; font-size:12px;">ذخیره</button></form></td></tr>`;
         });
-        res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>سفارشات</title><link rel="stylesheet" href="/style.css"></head><body>${getHeader(req)}<div class="container" style="max-width:1200px; overflow-x:auto; margin-bottom: 50px;"><h2 style="text-align:center; margin-bottom:20px;">📦 مدیریت سفارشات</h2><table><thead><tr><th>کد</th><th>اکانت</th><th>گیرنده</th><th>آدرس</th><th>مبلغ</th><th>تاریخ</th><th>وضعیت</th></tr></thead><tbody>${ordersHTML}</tbody></table><div style="text-align:center; margin-top:20px;"><a href="/admin" class="btn btn-pink" style="display:inline-block; width:auto; padding:10px 30px;">بازگشت</a></div></div>${getFooter()}</body></html>`);
+        res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>سفارشات</title><link rel="stylesheet" href="/style.css"></head><body>${getHeader(req)}<div class="container" style="max-width:1200px; overflow-x:auto; margin-bottom: 50px;"><h2 style="text-align:center; margin-bottom:20px;">📦 مدیریت سفارشات</h2><table><thead><tr><th>کد</th><th>اکانت</th><th>گیرنده</th><th>آدرس</th><th>مبلغ</th><th>تاریخ</th><th>وضعیت</th></tr></thead><tbody>${ordersHTML}</tbody></table><div style="text-align:center; margin-top:20px;"><a href="/admin" class="btn btn-plum" style="display:inline-block; width:auto; padding:10px 30px;">بازگشت</a></div></div>${getFooter()}</body></html>`);
     });
 });
 
