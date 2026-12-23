@@ -87,13 +87,13 @@ function getHeader(req) {
                 <nav class="lux-nav">
                     <a href="/">صفحه اصلی</a>
                     <a href="/#categories">دسته‌بندی</a>
-                    <a href="/#discounts">تخفیفات</a>
+                    <a href="/?discount=1#products">تخفیفات</a>
                     <a href="/contact">تماس با ما</a>
                     <a href="/about">درباره ما</a>
                 </nav>
                 <div class="header-actions">
                     ${userMenu}
-                    <a href="/cart" class="cart-btn">🛒 سبد خرید (${myCart.length})</a>
+                    <a href="/cart" class="cart-btn">🛒 سبد خرید (<span id="cart-count">${myCart.length}</span>)</a>
                 </div>
             </div>
             <form action="/" method="GET" class="search-form">
@@ -102,6 +102,7 @@ function getHeader(req) {
                 <button type="submit">🔍</button>
             </form>
         </header>
+        <div id="toast-box" class="toast-box"></div>
     `;
 }
 
@@ -117,6 +118,7 @@ function getFooter() {
                     <h3>دسترسی سریع</h3>
                     <ul>
                         <li><a href="/">صفحه اصلی</a></li>
+                        <li><a href="/?discount=1">تخفیفات روزانه</a></li>
                         <li><a href="/cart">سبد خرید</a></li>
                         <li><a href="/my-orders">سوابق خرید</a></li>
                     </ul>
@@ -159,17 +161,17 @@ function renderStaticPage(req, res, title, content) {
         </body></html>
     `);
 }
-
 // ==================== صفحات فوتر ====================
 app.get('/about', (req, res) => {
     renderStaticPage(req, res, 'درباره ما', '<p>به Rose Shop خوش آمدید. ما با هدف ارائه بهترین و باکیفیت‌ترین محصولات آرایشی و بهداشتی از برندهای معتبر داخلی و خارجی فعالیت خود را آغاز کرده‌ایم. رضایت شما، بزرگترین افتخار ماست.</p>');
 });
+
 app.get('/contact', (req, res) => {
-    renderStaticPage(req, res, 'تماس با ما', '<p>شما می‌توانید از طریق راه‌های زیر با ما در ارتباط باشید:</p><ul style="margin-top:15px;"><li>تلفن پشتیبانی: ۰۲۱-۱۲۳۴۵۶۷۸</li><li>ایمیل: support@roseshop.com</li><li>آدرس: تهران، خیابان ولیعصر، پلاک ۱۲۳</li></ul>');
+    renderStaticPage(req, res, 'تماس با ما و مشاوره', '<p>برای دریافت مشاوره تخصصی پوست و مو یا پیگیری سفارش، از راه‌های زیر با ما در ارتباط باشید:</p><ul style="margin-top:15px; line-height:2;"><li>تلفن پشتیبانی و مشاوره: ۰۲۱-۱۲۳۴۵۶۷۸</li><li>ایمیل: support@roseshop.com</li><li>آدرس: تهران، خیابان ولیعصر، پلاک ۱۲۳</li><li>ساعات پاسخگویی: شنبه تا پنجشنبه ۹ الی ۱۸</li></ul>');
 });
 
 app.get('/terms', (req, res) => {
-    renderStaticPage(req, res, 'قوانین و مقررات', '<p>استفاده از خدمات Rose Shop به معنای پذیرش قوانین زیر است:</p><ul style="margin-top:15px;"><li>تمامی محصولات دارای ضمانت اصالت هستند.</li><li>ارسال سفارشات پس از تایید پرداخت انجام می‌شود.</li><li>در صورت وجود مشکل در کالا، تا ۷ روز امکان مرجوعی وجود دارد.</li></ul>');
+    renderStaticPage(req, res, 'قوانین و مقررات', '<p>استفاده از خدمات Rose Shop به معنای پذیرش قوانین زیر است:</p><ul style="margin-top:15px; line-height:2;"><li>تمامی محصولات دارای ضمانت اصالت هستند.</li><li>ارسال سفارشات پس از تایید پرداخت انجام می‌شود.</li><li>در صورت وجود مشکل در کالا، تا ۷ روز امکان مرجوعی وجود دارد.</li></ul>');
 });
 
 // ==================== بخش کاربران ====================
@@ -217,41 +219,46 @@ app.get('/my-orders', (req, res) => {
     });
 });
 
-// ==================== صفحه اصلی جدید (لوکس) ====================
+// ==================== صفحه اصلی ====================
 app.get('/', (req, res) => {
     const searchQuery = req.query.q || '';
     const categoryFilter = req.query.category || '';
+    const subFilter = req.query.sub || '';
+    const discountFilter = req.query.discount === '1';
 
     let sql = `SELECT * FROM products WHERE 1=1`;
     let params = [];
 
     if (searchQuery) {
-        sql += ` AND (title LIKE ? OR description LIKE ?)`;
-        params.push(`%${searchQuery}%`, `%${searchQuery}%`);
+        sql += ` AND (title LIKE ? OR description LIKE ? OR brand LIKE ?)`;
+        params.push(`%${searchQuery}%`, `%${searchQuery}%`, `%${searchQuery}%`);
     }
     if (categoryFilter) {
         sql += ` AND category = ?`;
         params.push(categoryFilter);
+    }
+    if (discountFilter) {
+        sql += ` AND discount > 0`;
+    }
+    if (subFilter) {
+        const parts = subFilter.split('|');
+        const conds = parts.map(() => `(title LIKE ? OR description LIKE ? OR brand LIKE ?)`).join(' OR ');
+        sql += ` AND (${conds})`;
+        parts.forEach(part => {
+            params.push(`%${part}%`, `%${part}%`, `%${part}%`);
+        });
     }
     sql += ` ORDER BY id DESC`;
 
     db.all(sql, params, (err, rows) => {
         if (err) return res.status(500).send('Database error');
 
-        // ۴ محصول تخفیف‌دار برای بخش تخفیفات روزانه
-        let discountProducts = rows.filter(p => p.discount && p.discount > 0).slice(0, 4);
-        if (discountProducts.length < 4) {
-            for (const p of rows) {
-                if (!discountProducts.find(dp => dp.id === p.id)) {
-                    discountProducts.push(p);
-                    if (discountProducts.length === 4) break;
-                }
-            }
-        }
+        // محصولات واقعاً تخفیف‌دار برای بخش تخفیفات روزانه
+        const realDiscounted = rows.filter(p => p.discount && parseInt(p.discount) > 0);
 
         const renderDiscountCard = (p) => {
             const imageUrl = p.image_url ? escapeHtml(p.image_url) : 'https://placehold.co/300x300/png?text=No+Image';
-            const discount = p.discount ? parseInt(p.discount) : 10;
+            const discount = parseInt(p.discount) || 0;
             const oldPrice = discount > 0 && discount < 100 ? Math.round(p.price / (1 - discount / 100)) : Math.round(p.price * 1.15);
             return `
                 <div class="discount-card">
@@ -262,18 +269,21 @@ app.get('/', (req, res) => {
                     <h4>${escapeHtml(p.title)}</h4>
                     <div class="discount-rating">⭐ ${p.rating > 0 ? p.rating.toFixed(1) : '۵.۰'}</div>
                     <div class="discount-prices">
-                        <del>${Number(oldPrice).toLocaleString('fa-IR')}</del>
+                        <del>${Number(oldPrice).toLocaleString('fa-IR')} تومان</del>
                         <span>${Number(p.price).toLocaleString('fa-IR')} تومان</span>
                     </div>
-                    <button onclick="addToCart(${p.id})" class="mini-cart-btn" title="افزودن به سبد خرید">🛒</button>
+                    <button onclick="addToCart(${p.id}, this)" class="mini-cart-btn" title="افزودن به سبد خرید">🛒 افزودن</button>
                 </div>
             `;
         };
 
-        const discountsHTML = discountProducts.map(renderDiscountCard).join('');
+        const discountsHTML = realDiscounted.length > 0
+            ? realDiscounted.slice(0, 4).map(renderDiscountCard).join('')
+            : `<div style="grid-column: 1/-1; text-align:center; padding:25px; color:#f3cfd8; background:rgba(255,255,255,0.06); border-radius:12px;">در حال حاضر تخفیف فعالی ثبت نشده است. از پنل ادمین برای محصولات درصد تخفیف تعیین کنید.</div>`;
+
         let productsHTML = '';
         if (rows.length === 0) {
-            productsHTML = `<h2 style="text-align:center; width:100%; color:#4b1526; margin:40px 0;">محصولی با این مشخصات پیدا نشد.</h2>`;
+            productsHTML = `<div style="grid-column: 1/-1; text-align:center; padding:40px 20px; color:#4b1526;"><h3 style="margin-bottom:15px;">محصولی با این مشخصات پیدا نشد.</h3><a href="/" class="btn btn-plum" style="display:inline-block; width:auto; padding:10px 25px;">مشاهده همه محصولات</a></div>`;
         } else {
             rows.forEach(p => {
                 const imageUrl = p.image_url ? escapeHtml(p.image_url) : 'https://placehold.co/250x250/png?text=No+Image';
@@ -292,30 +302,34 @@ app.get('/', (req, res) => {
                 productsHTML += `
                     <div class="product-card">
                         <div class="card-badges">${badgesHTML}</div>
-                        <a href="/product/${p.id}">
+                        <a href="/product/${p.id}" class="card-img-link">
                             <img src="${imageUrl}" alt="${escapeHtml(p.title)}">
+                        </a>
+                        <a href="/product/${p.id}" class="card-title-link">
                             <h3>${escapeHtml(p.title)}</h3>
                         </a>
                         <div class="card-rating">⭐ ${p.rating > 0 ? p.rating.toFixed(1) : '۵.۰'}</div>
-                        ${oldPriceHTML}
-                        <p class="price">${Number(p.price).toLocaleString('fa-IR')} تومان</p>
+                        <div class="price-row">
+                            <p class="price">${Number(p.price).toLocaleString('fa-IR')} تومان</p>
+                            ${oldPriceHTML}
+                        </div>
                         <span class="installment-text">هر قسط ۴ ماهه: ${installment.toLocaleString('fa-IR')} تومان</span>
-                        <button onclick="addToCart(${p.id})" class="btn btn-plum">افزودن به سبد خرید</button>
+                        <button onclick="addToCart(${p.id}, this)" class="btn btn-plum btn-add-cart">🛒 افزودن به سبد خرید</button>
                     </div>
                 `;
             });
         }
 
-        // دسته‌بندی‌های ۸ گانه
+        // ۸ دسته‌بندی تصویری با لینک فیلتر واقعی
         const categoryCards = [
-            { title: 'آرایش صورت', link: '/?category=آرایشی', img: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=400&q=80' },
-            { title: 'آرایش چشم و ابرو', link: '/?category=آرایشی', img: 'https://images.unsplash.com/photo-1631214524020-7e18db9a8f92?auto=format&fit=crop&w=400&q=80' },
-            { title: 'آرایش لب', link: '/?category=آرایشی', img: 'https://images.unsplash.com/photo-1586495777744-4413f21062fa?auto=format&fit=crop&w=400&q=80' },
+            { title: 'آرایش صورت', link: '/?category=آرایشی&sub=صورت|پودر|رژگونه|برایمر|کانسیلر|بیس', img: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=400&q=80' },
+            { title: 'آرایش چشم و ابرو', link: '/?category=آرایشی&sub=چشم|ریمل|ابرو|خط چشم|سایه', img: 'https://images.unsplash.com/photo-1631214524020-7e18db9a8f92?auto=format&fit=crop&w=400&q=80' },
+            { title: 'آرایش لب', link: '/?category=آرایشی&sub=لب|رژ|بالم', img: 'https://images.unsplash.com/photo-1586495777744-4413f21062fa?auto=format&fit=crop&w=400&q=80' },
             { title: 'مراقبت از پوست', link: '/?category=مراقبت پوست', img: 'https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=400&q=80' },
-            { title: 'مراقبت از مو', link: '/?category=بهداشتی', img: 'https://images.unsplash.com/photo-1522338242992-e1a54906a8da?auto=format&fit=crop&w=400&q=80' },
-            { title: 'عطر و ادکلن', link: '/?category=بهداشتی', img: 'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80' },
-            { title: 'ابزار آرایشی', link: '/?category=آرایشی', img: 'https://images.unsplash.com/photo-1512496015851-a90fb38ba796?auto=format&fit=crop&w=400&q=80' },
-            { title: 'برندها', link: '/#products', img: 'https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?auto=format&fit=crop&w=400&q=80' }
+            { title: 'مراقبت از مو', link: '/?category=بهداشتی&sub=مو|شامپو|ماسک|سرم مو', img: 'https://images.unsplash.com/photo-1522338242992-e1a54906a8da?auto=format&fit=crop&w=400&q=80' },
+            { title: 'عطر و ادکلن', link: '/?category=بهداشتی&sub=عطر|ادکلن|خوشبو', img: 'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=400&q=80' },
+            { title: 'ابزار آرایشی', link: '/?category=آرایشی&sub=ابزار|براش|قلم|پنبه', img: 'https://images.unsplash.com/photo-1512496015851-a90fb38ba796?auto=format&fit=crop&w=400&q=80' },
+            { title: 'همه محصولات', link: '/#products', img: 'https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?auto=format&fit=crop&w=400&q=80' }
         ];
 
         const categoriesHTML = categoryCards.map(c => `
@@ -327,8 +341,21 @@ app.get('/', (req, res) => {
             </a>
         `).join('');
 
+        const activeFilters = [];
+        if (categoryFilter) activeFilters.push(`دسته: ${escapeHtml(categoryFilter)}`);
+        if (subFilter) activeFilters.push(`زیرشاخه: ${escapeHtml(subFilter.split('|')[0])}`);
+        if (searchQuery) activeFilters.push(`جستجو: ${escapeHtml(searchQuery)}`);
+        if (discountFilter) activeFilters.push(`فقط محصولات تخفیف‌دار`);
+        const filterNoticeHTML = activeFilters.length > 0 ? `
+            <div class="active-filter-bar">
+                <span>🔎 فیلتر فعال: <strong>${activeFilters.join(' | ')}</strong> (${rows.length} محصول)</span>
+                <a href="/#products" class="clear-filter-btn">حذف فیلتر ✕</a>
+            </div>
+        ` : '';
+
         res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>Rose Shop | فروشگاه آرایشی و بهداشتی</title><link rel="stylesheet" href="/style.css"></head><body>
             ${getHeader(req)}
+
             <!-- بنر اصلی (Hero) -->
             <section class="lux-hero">
                 <div class="lux-hero-overlay">
@@ -353,7 +380,7 @@ app.get('/', (req, res) => {
                 <div class="discount-right">
                     <h2>تخفیفات روزانه</h2>
                     <p>خرید بهترین و جدیدترین محصولات آرایشی و مراقبتی با کیفیت ویژه</p>
-                    <a href="#products" class="lux-btn-light">مشاهده همه محصولات</a>
+                    <a href="/?discount=1#products" class="lux-btn-light">مشاهده همه محصولات</a>
                 </div>
                 <div class="discount-cards-wrap">
                     ${discountsHTML}
@@ -363,27 +390,29 @@ app.get('/', (req, res) => {
             <!-- بخش پرفروش‌ترین‌ها و همه محصولات -->
             <section id="products" class="best-sellers-section">
                 <div class="section-header-row">
-                    <h2>پرفروش‌ترین‌ها</h2>
+                    <h2>پرفروش‌ترین‌ها و محصولات فروشگاه</h2>
                     <a href="/">مشاهده همه</a>
                 </div>
                 <div class="filter-pills">
-                    <a href="/" class="${!categoryFilter ? 'active' : ''}">همه</a>
-                    <a href="/?category=آرایشی" class="${categoryFilter === 'آرایشی' ? 'active' : ''}">آرایشی</a>
-                    <a href="/?category=مراقبت پوست" class="${categoryFilter === 'مراقبت پوست' ? 'active' : ''}">مراقبت از پوست</a>
-                    <a href="/?category=بهداشتی" class="${categoryFilter === 'بهداشتی' ? 'active' : ''}">بهداشتی</a>
+                    <a href="/#products" class="${(!categoryFilter && !subFilter && !discountFilter && !searchQuery) ? 'active' : ''}">همه</a>
+                    <a href="/?category=آرایشی#products" class="${categoryFilter === 'آرایشی' ? 'active' : ''}">آرایشی</a>
+                    <a href="/?category=مراقبت پوست#products" class="${categoryFilter === 'مراقبت پوست' ? 'active' : ''}">مراقبت از پوست</a>
+                    <a href="/?category=بهداشتی#products" class="${categoryFilter === 'بهداشتی' ? 'active' : ''}">بهداشتی</a>
+                    <a href="/?discount=1#products" class="${discountFilter ? 'active' : ''}">تخفیف‌دارها</a>
                 </div>
+                ${filterNoticeHTML}
                 <div class="products-grid">${productsHTML}</div>
             </section>
 
             <!-- دو بنر پایین صفحه -->
             <section class="promo-duo">
-                <a href="/?category=مراقبت پوست" class="promo-banner" style="background-image:url('https://images.unsplash.com/photo-1571781926291-c477ebfd024b?auto=format&fit=crop&w=800&q=80');">
+                <a href="/?category=مراقبت پوست#products" class="promo-banner" style="background-image:url('https://images.unsplash.com/photo-1571781926291-c477ebfd024b?auto=format&fit=crop&w=800&q=80');">
                     <div class="promo-text">
                         <h3>کالکشن ویژه مراقبت پوست</h3>
                         <span>تا ۳۰٪ تخفیف ویژه</span>
                     </div>
                 </a>
-                <a href="/?category=آرایشی" class="promo-banner" style="background-image:url('https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=800&q=80');">
+                <a href="/?category=آرایشی#products" class="promo-banner" style="background-image:url('https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=800&q=80');">
                     <div class="promo-text">
                         <h3>عطر و آرایش لوکس</h3>
                         <span>ماندگاری و اصالت تضمینی</span>
@@ -393,7 +422,21 @@ app.get('/', (req, res) => {
 
             ${getFooter()}
             <script>
-            function addToCart(productId) {
+            function showToast(msg) {
+                const box = document.getElementById('toast-box');
+                if (!box) return;
+                const item = document.createElement('div');
+                item.className = 'toast-item';
+                item.innerText = msg;
+                box.appendChild(item);
+                setTimeout(() => item.classList.add('show'), 10);
+                setTimeout(() => {
+                    item.classList.remove('show');
+                    setTimeout(() => item.remove(), 300);
+                }, 2600);
+            }
+
+            function addToCart(productId, btnEl) {
                 fetch('/api/cart', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -402,8 +445,18 @@ app.get('/', (req, res) => {
                 .then(response => response.json())
                 .then(data => {
                     if(data.success) {
-                        alert('محصول با موفقیت به سبد خرید اضافه شد! 🛒');
-                        location.reload();
+                        const countEl = document.getElementById('cart-count');
+                        if (countEl) countEl.innerText = data.cartCount;
+                        if (btnEl) {
+                            const oldText = btnEl.innerText;
+                            btnEl.innerText = '✓ اضافه شد';
+                            btnEl.classList.add('added-feedback');
+                            setTimeout(() => {
+                                btnEl.innerText = oldText;
+                                btnEl.classList.remove('added-feedback');
+                            }, 1200);
+                        }
+                        showToast('محصول با موفقیت به سبد خرید اضافه شد 🛒');
                     }
                 });
             }
@@ -416,7 +469,19 @@ app.get('/', (req, res) => {
 app.get('/product/:id', (req, res) => {
     const productId = req.params.id;
     db.get(`SELECT * FROM products WHERE id = ?`, [productId], (err, product) => {
-        if (err || !product) return res.status(404).send('محصول پیدا نشد!');
+        if (err || !product) {
+            return res.status(404).send(`
+                <!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>محصول یافت نشد</title><link rel="stylesheet" href="/style.css"></head><body>
+                    ${getHeader(req)}
+                    <div class="container" style="max-width:600px; text-align:center; margin-top:60px; margin-bottom:60px;">
+                        <h2 style="color:#4b1526; margin-bottom:15px;">محصول مورد نظر یافت نشد!</h2>
+                        <p style="color:#6e5d63; margin-bottom:25px;">ممکن است این محصول حذف شده باشد یا آدرس اشتباه باشد.</p>
+                        <a href="/" class="btn btn-plum" style="display:inline-block; width:auto; padding:10px 30px;">بازگشت به فروشگاه</a>
+                    </div>
+                    ${getFooter()}
+                </body></html>
+            `);
+        }
         const imageUrl = product.image_url ? escapeHtml(product.image_url) : 'https://placehold.co/400x300/png?text=No+Image';
 
         db.all(`SELECT * FROM reviews WHERE product_id = ? ORDER BY id DESC`, [productId], (err, reviews) => {
@@ -438,15 +503,15 @@ app.get('/product/:id', (req, res) => {
                     </form>
                 </div>` : `<div style="margin-top: 30px; text-align: center; padding: 20px; background: #fdf2f8; border-radius: 10px;"><p>برای ثبت نظر ابتدا <a href="/login" style="color: #6b1d35; font-weight: bold;">وارد شوید</a>.</p></div>`;
 
-            res.send(`
-                <!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>${escapeHtml(product.title)}</title><link rel="stylesheet" href="/style.css"></head><body>
+            res.send(
+                `<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>${escapeHtml(product.title)}</title><link rel="stylesheet" href="/style.css"></head><body>
                     ${getHeader(req)}
                     <div class="product-detail">
                         <div class="product-image"><img src="${imageUrl}" alt="${escapeHtml(product.title)}"></div>
                         <div class="product-info">
                             <h1 style="color:#4b1526; margin-bottom: 10px;">${escapeHtml(product.title)}</h1>
                             <p style="font-size: 20px; color: #f59e0b; margin-bottom: 10px;">${product.rating > 0 ? '⭐ ' + product.rating.toFixed(1) + ' از ۵' : 'بدون امتیاز'}</p>
-                            <p style="font-size: 24px; font-weight: bold; color: #4a5568; margin-bottom: 20px;">${escapeHtml(product.price)} تومان</p>
+                            <p style="font-size: 24px; font-weight: bold; color: #4a5568; margin-bottom: 20px;">${Number(product.price).toLocaleString('fa-IR')} تومان</p>
                             
                             <div style="margin-bottom: 20px;">
                                 ${product.brand ? `<div class="spec-row"><div class="spec-title">برند:</div><div class="spec-value">${escapeHtml(product.brand)}</div></div>` : ''}
@@ -462,7 +527,7 @@ app.get('/product/:id', (req, res) => {
                             ${product.benefits ? `<h3 style="color:#4b1526; margin-bottom: 10px;">فواید:</h3><p style="color: gray; line-height: 1.6; margin-bottom: 20px;">${escapeHtml(product.benefits).replace(/\n/g, '<br>')}</p>` : ''}
                             ${product.how_to_use ? `<h3 style="color:#4b1526; margin-bottom: 10px;">نحوه استفاده:</h3><p style="color: gray; line-height: 1.6; margin-bottom: 20px;">${escapeHtml(product.how_to_use).replace(/\n/g, '<br>')}</p>` : ''}
 
-                            <button onclick="addToCart(${product.id})" class="btn btn-plum" style="font-size: 18px; padding: 15px; margin-top: auto;">🛒 افزودن به سبد خرید</button>
+                            <button onclick="addToCart(${product.id}, this)" class="btn btn-plum" style="font-size: 18px; padding: 15px; margin-top: auto;">🛒 افزودن به سبد خرید</button>
                         </div>
                     </div>
 
@@ -472,7 +537,38 @@ app.get('/product/:id', (req, res) => {
                         ${reviewFormHTML}
                     </div>
                     ${getFooter()}
-                    <script>function addToCart(productId) { fetch('/api/cart', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ productId: productId }) }).then(response => response.json()).then(data => { if(data.success) { alert('محصول با موفقیت به سبد خرید اضافه شد! 🛒'); location.reload(); } }); }</script>
+                    <script>
+                    function showToast(msg) {
+                        const box = document.getElementById('toast-box');
+                        if (!box) return;
+                        const item = document.createElement('div');
+                        item.className = 'toast-item';
+                        item.innerText = msg;
+                        box.appendChild(item);
+                        setTimeout(() => item.classList.add('show'), 10);
+                        setTimeout(() => { item.classList.remove('show'); setTimeout(() => item.remove(), 300); }, 2600);
+                    }
+                    function addToCart(productId, btnEl) {
+                        fetch('/api/cart', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ productId: productId })
+                        })
+                        .then(response => response.json())
+                        .then(data => {
+                            if(data.success) {
+                                const countEl = document.getElementById('cart-count');
+                                if (countEl) countEl.innerText = data.cartCount;
+                                if (btnEl) {
+                                    const oldText = btnEl.innerText;
+                                    btnEl.innerText = '✓ اضافه شد';
+                                    setTimeout(() => { btnEl.innerText = oldText; }, 1200);
+                                }
+                                showToast('محصول با موفقیت به سبد خرید اضافه شد 🛒');
+                            }
+                        });
+                    }
+                    </script>
                 </body></html>
             `);
         });
@@ -497,7 +593,7 @@ app.post('/product/:id/review', (req, res) => {
 });
 
 // ==================== سبد خرید و پرداخت ====================
-app.post('/api/cart', (req, res) => { myCart.push(req.body.productId); res.json({ success: true }); });
+app.post('/api/cart', (req, res) => { myCart.push(req.body.productId); res.json({ success: true, cartCount: myCart.length }); });
 app.get('/remove-from-cart/:id', (req, res) => { const index = myCart.indexOf(parseInt(req.params.id)); if (index > -1) myCart.splice(index, 1); res.redirect('/cart'); });
 
 app.get('/cart', (req, res) => {
@@ -506,8 +602,8 @@ app.get('/cart', (req, res) => {
     db.all(`SELECT * FROM products WHERE id IN (${placeholders})`, myCart, (err, rows) => {
         if (err) return res.status(500).send('Database error');
         let cartHTML = '', totalPrice = 0;
-        rows.forEach(p => { totalPrice += p.price; cartHTML += `<tr><td><a href="/remove-from-cart/${p.id}" class="btn btn-red" style="padding:5px 10px; font-size:14px; width:auto;">حذف</a></td><td>1</td><td><div style="display:flex; align-items:center; gap:15px;"><img src="${p.image_url || 'https://placehold.co/100x100'}" style="width:60px; height:60px; object-fit:cover; border-radius:5px;"><div><strong style="color:#4b1526;">${escapeHtml(p.title)}</strong><br><span style="font-size:14px; color:gray;">${escapeHtml(p.price)} تومان</span></div></div></td></tr>`; });
-        res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>سبد خرید</title><link rel="stylesheet" href="/style.css"></head><body>${getHeader(req)}<div class="container" style="margin-bottom: 50px;"><h2 style="text-align:center; margin-bottom:20px;">محصولات سبد خرید شما</h2><table><thead><tr><th>حذف</th><th>تعداد</th><th>مشخصات محصول</th></tr></thead><tbody>${cartHTML}</tbody></table><div style="text-align:left; margin-top:20px; border-top:2px solid #eee; padding-top:20px;"><h3 style="margin-bottom:15px;">مبلغ کل: <span style="color:#6b1d35;">${totalPrice} تومان</span></h3><a href="/checkout" class="btn btn-green" style="display:inline-block; width:auto; padding:12px 30px;">ادامه فرآیند خرید</a></div></div>${getFooter()}</body></html>`);
+        rows.forEach(p => { totalPrice += p.price; cartHTML += `<tr><td><a href="/remove-from-cart/${p.id}" class="btn btn-red" style="padding:5px 10px; font-size:14px; width:auto;">حذف</a></td><td>1</td><td><div style="display:flex; align-items:center; gap:15px;"><img src="${p.image_url || 'https://placehold.co/100x100'}" style="width:60px; height:60px; object-fit:cover; border-radius:5px;"><div><strong style="color:#4b1526;">${escapeHtml(p.title)}</strong><br><span style="font-size:14px; color:gray;">${Number(p.price).toLocaleString('fa-IR')} تومان</span></div></div></td></tr>`; });
+        res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>سبد خرید</title><link rel="stylesheet" href="/style.css"></head><body>${getHeader(req)}<div class="container" style="margin-bottom: 50px;"><h2 style="text-align:center; margin-bottom:20px;">محصولات سبد خرید شما</h2><table><thead><tr><th>حذف</th><th>تعداد</th><th>مشخصات محصول</th></tr></thead><tbody>${cartHTML}</tbody></table><div style="text-align:left; margin-top:20px; border-top:2px solid #eee; padding-top:20px;"><h3 style="margin-bottom:15px;">مبلغ کل: <span style="color:#6b1d35;">${Number(totalPrice).toLocaleString('fa-IR')} تومان</span></h3><a href="/checkout" class="btn btn-green" style="display:inline-block; width:auto; padding:12px 30px;">ادامه فرآیند خرید</a></div></div>${getFooter()}</body></html>`);
     });
 });
 
@@ -522,7 +618,7 @@ app.post('/payment', (req, res) => {
     db.all(`SELECT price FROM products WHERE id IN (${placeholders})`, myCart, (err, rows) => {
         if (err) return res.status(500).send('خطا در محاسبه');
         let totalPrice = rows.reduce((sum, row) => sum + row.price, 0);
-        res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>درگاه پرداخت</title><link rel="stylesheet" href="/style.css"><style>.gateway-card { background: white; max-width: 400px; margin: 50px auto; border-radius: 15px; box-shadow: 0 10px 20px rgba(0,0,0,0.1); overflow: hidden; } .gateway-header { background: #4b1526; color: white; padding: 20px; text-align: center; } .gateway-body { padding: 20px; } .gateway-body input { margin-bottom: 15px; text-align: left; direction: ltr; }</style></head><body><div class="gateway-card"><div class="gateway-header"><h2 style="margin:0;">درگاه پرداخت شبیه‌سازی شده</h2><p>مبلغ: ${totalPrice} تومان</p></div><div class="gateway-body"><form action="/verify-payment" method="POST"><input type="hidden" name="first_name" value="${first_name}"><input type="hidden" name="last_name" value="${last_name}"><input type="hidden" name="mobile" value="${mobile}"><input type="hidden" name="phone" value="${phone}"><input type="hidden" name="province" value="${province}"><input type="hidden" name="city" value="${city}"><input type="hidden" name="address" value="${address}"><input type="hidden" name="postal_code" value="${postal_code}"><input type="hidden" name="notes" value="${notes}"><input type="hidden" name="total_price" value="${totalPrice}"><label>شماره کارت</label><input type="text" placeholder="0000-0000-0000-0000" required maxlength="19"><label>CVV2</label><input type="text" placeholder="***" required maxlength="4"><label>تاریخ انقضا</label><input type="text" placeholder="MM/YY" required maxlength="5"><button type="submit" class="btn btn-green" style="margin-top:10px;">پرداخت و ثبت نهایی</button></form></div></div>${getFooter()}</body></html>`);
+        res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>درگاه پرداخت</title><link rel="stylesheet" href="/style.css"><style>.gateway-card { background: white; max-width: 400px; margin: 50px auto; border-radius: 15px; box-shadow: 0 10px 20px rgba(0,0,0,0.1); overflow: hidden; } .gateway-header { background: #4b1526; color: white; padding: 20px; text-align: center; } .gateway-body { padding: 20px; } .gateway-body input { margin-bottom: 15px; text-align: left; direction: ltr; }</style></head><body><div class="gateway-card"><div class="gateway-header"><h2 style="margin:0;">درگاه پرداخت شبیه‌سازی شده</h2><p>مبلغ: ${Number(totalPrice).toLocaleString('fa-IR')} تومان</p></div><div class="gateway-body"><form action="/verify-payment" method="POST"><input type="hidden" name="first_name" value="${first_name}"><input type="hidden" name="last_name" value="${last_name}"><input type="hidden" name="mobile" value="${mobile}"><input type="hidden" name="phone" value="${phone}"><input type="hidden" name="province" value="${province}"><input type="hidden" name="city" value="${city}"><input type="hidden" name="address" value="${address}"><input type="hidden" name="postal_code" value="${postal_code}"><input type="hidden" name="notes" value="${notes}"><input type="hidden" name="total_price" value="${totalPrice}"><label>شماره کارت</label><input type="text" placeholder="0000-0000-0000-0000" required maxlength="19"><label>CVV2</label><input type="text" placeholder="***" required maxlength="4"><label>تاریخ انقضا</label><input type="text" placeholder="MM/YY" required maxlength="5"><button type="submit" class="btn btn-green" style="margin-top:10px;">پرداخت و ثبت نهایی</button></form></div></div>${getFooter()}</body></html>`);
     });
 });
 
@@ -607,7 +703,7 @@ app.post('/admin/ai-generator', async (req, res) => {
 
         خروجی باید کاملاً به زبان فارسی و با لحن ${tone} باشد.
         `;
-        const response = await ai.models.generateContent({ model: 'gemini-3.5-flash', contents: prompt });
+        const response = await ai.models.generateContent({ model: 'gemini-2.0-flash', contents: prompt });
         const aiText = response.text;
         const formattedText = aiText.replace(/\n/g, '<br>');
 
@@ -662,9 +758,10 @@ app.post('/admin/api/generate-ai-content', async (req, res) => {
         `;
 
         const response = await ai.models.generateContent({
-            model: 'gemini-3.5-flash',
+            model: 'gemini-2.0-flash',
             contents: prompt,
         });
+
         const aiText = response.text;
 
         const descriptionMatch = aiText.match(/DESCRIPTION:([\s\S]*?)BENEFITS:/);
@@ -701,7 +798,7 @@ app.get('/admin/add-product', (req, res) => {
                     <div class="form-row"><div class="form-col"><input type="number" name="stock" placeholder="موجودی"></div><div class="form-col"><input type="text" name="volume" placeholder="حجم"></div></div>
                     
                     <div class="form-row">
-                        <div class="form-col"><label>درصد تخفیف (۰ تا ۱۰۰)</label><input type="number" name="discount" placeholder="مثلاً 10" min="0" max="99" value="0"></div>
+                        <div class="form-col"><label>درصد تخفیف (۰ تا ۹۹)</label><input type="number" name="discount" placeholder="مثلاً 10" min="0" max="99" value="0"></div>
                         <div class="form-col"><label>برچسب جدید؟</label><select name="is_new" style="width:100%; padding:12px; border:1px solid #ccc; border-radius:8px; font-family:inherit;"><option value="1">بله (جدید)</option><option value="0">خیر</option></select></div>
                     </div>
                     <textarea name="skin_type" rows="2" placeholder="نوع پوست / مورد هدف"></textarea>
@@ -736,7 +833,7 @@ app.get('/admin/manage-products', (req, res) => {
     db.all(`SELECT * FROM products ORDER BY id DESC`, [], (err, rows) => {
         if (err) return res.status(500).send('خطا');
         let productsHTML = rows.length === 0 ? '<tr><td colspan="4" style="text-align:center; padding:20px;">هیچ محصولی وجود ندارد.</td></tr>' : '';
-        rows.forEach(p => { productsHTML += `<tr><td>${p.id}</td><td><strong>${escapeHtml(p.title)}</strong></td><td>${escapeHtml(p.price)} تومان</td><td style="display:flex; gap:5px;"><a href="/admin/edit-product/${p.id}" class="btn" style="padding:5px 10px; font-size:13px; width:auto; background:#3b82f6;">✏️ ویرایش</a><a href="/admin/delete-product/${p.id}" class="btn btn-red" style="padding:5px 10px; font-size:13px; width:auto;">🗑️ حذف</a></td></tr>`; });
+        rows.forEach(p => { productsHTML += `<tr><td>${p.id}</td><td><strong>${escapeHtml(p.title)}</strong></td><td>${Number(p.price).toLocaleString('fa-IR')} تومان</td><td style="display:flex; gap:5px;"><a href="/admin/edit-product/${p.id}" class="btn" style="padding:5px 10px; font-size:13px; width:auto; background:#3b82f6;">✏️ ویرایش</a><a href="/admin/delete-product/${p.id}" class="btn btn-red" style="padding:5px 10px; font-size:13px; width:auto;">🗑️ حذف</a></td></tr>`; });
         res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>مدیریت محصولات</title><link rel="stylesheet" href="/style.css"></head><body>${getHeader(req)}<div class="container" style="max-width:900px; margin-bottom: 50px;"><h2 style="text-align:center; margin-bottom:20px;">⚙️ مدیریت محصولات</h2><table><thead><tr><th>آیدی</th><th>نام</th><th>قیمت</th><th>عملیات</th></tr></thead><tbody>${productsHTML}</tbody></table><div style="text-align:center; margin-top:20px;"><a href="/admin" class="btn btn-plum" style="display:inline-block; width:auto; padding:10px 30px;">بازگشت</a></div></div>${getFooter()}</body></html>`);
     });
 });
@@ -803,6 +900,7 @@ app.get('/admin/edit-product/:id', (req, res) => {
                         
                         <label>ترکیبات اصلی</label>
                         <textarea id="ai-ingredients" name="ingredients" rows="3">${escapeHtml(product.ingredients || '')}</textarea>
+                        
                         <label>فواید کلیدی (توسط AI پر می‌شود)</label>
                         <textarea id="ai-benefits" name="benefits" rows="4">${escapeHtml(product.benefits || '')}</textarea>
                         
