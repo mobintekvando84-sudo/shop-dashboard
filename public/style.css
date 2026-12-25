@@ -879,3 +879,51 @@ footer {
     .footer-container { gap: 22px; }
     .footer-section { min-width: 140px; }
 }
+/* اصلاح سرریز متن و کارت‌ها در موبایل */
+.discount-cards-wrap {
+    min-width: 0;
+    width: 100%;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
+
+.discount-card {
+    min-width: 0;
+}
+
+.discount-card h4,
+.product-card h3,
+.card-title-link h3 {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* واضح‌تر شدن قیمت قبلی (خط‌خورده) */
+.old-price,
+.discount-prices del {
+    color: #7c6a70;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: line-through;
+}
+
+.price-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+}
+
+@media (max-width: 768px) {
+    .discount-cards-wrap {
+        grid-template-columns: 1fr;
+    }
+    .discount-card h4 {
+        white-space: normal;
+        font-size: 12px;
+        line-height: 1.6;
+    }
+}
