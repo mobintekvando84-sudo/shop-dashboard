@@ -23,6 +23,7 @@ body {
     background-color: var(--cream) !important;
     font-family: 'Vazirmatn', tahoma, sans-serif;
     color: var(--text-dark) !important;
+    overflow-x: hidden;
 }
 
 a { text-decoration: none; }
@@ -108,6 +109,7 @@ header.lux-header, header {
     border-radius: 25px;
     font-size: 13px;
     transition: background 0.3s;
+    white-space: nowrap;
 }
 .cart-btn:hover { background: var(--plum); }
 
@@ -133,19 +135,47 @@ header.lux-header, header {
     font-size: 13px;
 }
 .search-form button {
-    background: var(--plum-dark);
+    background-color: var(--plum-dark);
     color: #fff;
     border: none;
     padding: 9px 20px;
     cursor: pointer;
 }
 
-/* بنر اصلی Hero */
+/* منوی دسته‌بندی زیر هدر */
+.header-cat-nav {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #f0e4df;
+    max-width: 1280px;
+    margin-left: auto;
+    margin-right: auto;
+}
+.header-cat-nav a {
+    background: var(--rose-light);
+    color: var(--plum-dark);
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-size: 12.5px;
+    font-weight: 500;
+    transition: 0.2s;
+}
+.header-cat-nav a:hover, .header-cat-nav a.active {
+    background: var(--plum-dark);
+    color: #fff;
+}
+
+/* بنر اصلی Hero با عکس لوکس واقعی */
 .lux-hero {
-    background-image: url('https://images.unsplash.com/photo-1612817288484-6f916006741a?auto=format&fit=crop&w=1600&q=80');
+    background-image: url('/images/hero.jpg'), url('https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?auto=format&fit=crop&w=1600&q=80');
     background-size: cover;
     background-position: center;
-    min-height: 430px;
+    background-color: #4b1526;
+    min-height: 440px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -154,11 +184,9 @@ header.lux-header, header {
 }
 
 .lux-hero-overlay {
-    background: rgba(45, 25, 30, 0.45);
-    backdrop-filter: blur(2px);
+    background: linear-gradient(to bottom, rgba(35, 15, 22, 0.32), rgba(35, 15, 22, 0.48));
     width: 100%;
-    height: 100%;
-    min-height: 430px;
+    min-height: 440px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -167,12 +195,11 @@ header.lux-header, header {
     padding: 40px 20px;
     color: #fff;
 }
-
 .lux-hero-overlay h2 {
     font-size: 2.1rem;
     font-weight: 800;
     margin-bottom: 12px;
-    text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+    text-shadow: 0 2px 10px rgba(0,0,0,0.4);
 }
 
 .lux-hero-overlay p {
@@ -180,7 +207,7 @@ header.lux-header, header {
     max-width: 600px;
     margin-bottom: 25px;
     line-height: 1.8;
-    color: #f3e9eb;
+    color: #f7e6ea;
 }
 
 .lux-hero-btns {
@@ -191,26 +218,28 @@ header.lux-header, header {
 }
 
 .lux-btn-solid {
-    background: var(--plum-dark);
-    color: #fff !important;
+    background: #f8f3ef;
+    color: var(--plum-dark) !important;
     padding: 12px 32px;
-    border-radius: 6px;
+    border-radius: 8px;
     font-weight: 700;
     font-size: 14px;
     transition: 0.25s;
-    border: 1px solid var(--plum-dark);
+    border: 1px solid #f8f3ef;
 }
 .lux-btn-solid:hover {
-    background: var(--plum);
+    background: #fff;
+    transform: translateY(-2px);
 }
+
 .lux-btn-outline {
     background: rgba(255,255,255,0.12);
     color: #fff !important;
     padding: 12px 32px;
-    border-radius: 6px;
+    border-radius: 8px;
     font-weight: 600;
     font-size: 14px;
-    border: 1px solid rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.8);
     backdrop-filter: blur(4px);
     transition: 0.25s;
 }
@@ -219,7 +248,7 @@ header.lux-header, header {
     color: var(--plum-dark) !important;
 }
 
-/* گرید ۸ دسته‌بندی */
+/* گرید ۸ دسته‌بندی با عکس واقعی */
 .cat-section {
     max-width: 1200px;
     margin: 0 auto 64px auto;
@@ -247,13 +276,14 @@ header.lux-header, header {
     overflow: hidden;
     aspect-ratio: 1 / 1;
     margin-bottom: 10px;
-    box-shadow: 0 4px 15px rgba(75, 21, 38, 0.07);
+    box-shadow: 0 4px 15px rgba(75, 21, 38, 0.08);
 }
 
 .cat-img-wrap img {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    display: block;
     transition: transform 0.4s;
 }
 .cat-card:hover .cat-img-wrap img {
@@ -367,7 +397,6 @@ header.lux-header, header {
     color: #b7791f;
     margin-bottom: 8px;
 }
-
 .discount-prices {
     display: flex;
     flex-direction: column;
@@ -405,6 +434,7 @@ header.lux-header, header {
     margin: 0 auto 64px auto;
     padding: 0 20px;
 }
+
 .section-header-row {
     display: flex;
     justify-content: space-between;
@@ -526,6 +556,7 @@ header.lux-header, header {
     gap: 8px;
     margin-top: auto;
     margin-bottom: 4px;
+    flex-wrap: wrap;
 }
 .product-card .price {
     font-weight: 800;
@@ -558,7 +589,6 @@ header.lux-header, header {
 .btn-add-cart.added-feedback, .mini-cart-btn.added-feedback {
     background: #1f7a4c !important;
 }
-
 /* نشان‌ها */
 .card-badges {
     position: absolute;
@@ -587,7 +617,7 @@ header.lux-header, header {
     font-weight: bold;
 }
 
-/* دو بنر پایین صفحه */
+/* دو بنر پایین صفحه با عکس واقعی */
 .promo-duo {
     max-width: 1240px;
     margin: 0 auto 64px auto;
@@ -597,22 +627,23 @@ header.lux-header, header {
     gap: 22px;
 }
 .promo-banner {
-    height: 210px;
+    height: 220px;
     border-radius: 18px;
     background-size: cover;
     background-position: center;
+    background-color: var(--plum-dark);
     position: relative;
     overflow: hidden;
     display: flex;
     align-items: flex-end;
     padding: 22px;
-    box-shadow: 0 8px 20px rgba(75, 21, 38, 0.12);
+    box-shadow: 0 8px 20px rgba(75, 21, 38, 0.16);
 }
 .promo-banner::before {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(to top, rgba(45, 15, 25, 0.78), rgba(45, 15, 25, 0.1));
+    background: linear-gradient(to top, rgba(35, 12, 20, 0.78), rgba(35, 12, 20, 0.1));
 }
 .promo-text {
     position: relative;
@@ -625,7 +656,7 @@ header.lux-header, header {
 }
 .promo-text span {
     font-size: 13px;
-    color: #f3cfd8;
+    color: #f8e1e7;
 }
 
 /* دکمه‌ها و فرم‌های داخلی */
@@ -663,26 +694,26 @@ header.lux-header, header {
 .form-row { display: flex; gap: 15px; margin-bottom: 15px; }
 .form-col { flex: 1; }
 label { display: block; margin-bottom: 8px; font-weight: bold; font-size: 14px; color: #4a5568; }
-input, textarea, select { 
-    width: 100%; 
-    padding: 12px; 
-    border: 1px solid #ccc; 
-    border-radius: 8px; 
-    font-family: 'Vazirmatn', tahoma; 
+input, textarea, select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-family: 'Vazirmatn', tahoma;
     background: white;
     color: #333;
 }
 
 /* صفحه جزئیات محصول */
-.product-detail { 
-    display: flex; 
-    gap: 40px; 
-    background: white; 
-    padding: 30px; 
-    border-radius: 15px; 
-    max-width: 1000px; 
-    margin: 30px auto; 
-    box-shadow: 0 4px 10px rgba(0,0,0,0.05); 
+.product-detail {
+    display: flex;
+    gap: 40px;
+    background: white;
+    padding: 30px;
+    border-radius: 15px;
+    max-width: 1000px;
+    margin: 30px auto;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.05);
 }
 .product-image { flex: 1; }
 .product-image img { width: 100%; border-radius: 10px; object-fit: cover; }
@@ -744,7 +775,7 @@ footer {
     font-size: 13px;
 }
 
-/* پیام شناور (Toast) */
+/* پیام شناور */
 .toast-box {
     position: fixed;
     bottom: 25px;
@@ -770,23 +801,81 @@ footer {
     transform: translateY(0);
 }
 
-/* ریسپانسیو موبایل */
+/* ریسپانسیو تبلت */
 @media (max-width: 900px) {
-    .cat-grid { grid-template-columns: repeat(2, 1fr); }
+    .cat-grid { grid-template-columns: repeat(2, 1fr); gap: 16px; }
     .discount-cards-wrap { grid-template-columns: repeat(2, 1fr); }
     .promo-duo { grid-template-columns: 1fr; }
 }
 
+/* ریسپانسیو موبایل */
 @media (max-width: 768px) {
-    .header-top { flex-direction: column; text-align: center; }
-    .lux-nav { flex-wrap: wrap; justify-content: center; }
-    .lux-hero-overlay h2 { font-size: 1.5rem; }
+    .announcement-bar { font-size: 11px; padding: 7px 10px; }
+    header.lux-header, header { padding: 14px 15px; }
+    .header-top { flex-direction: column; gap: 10px; text-align: center; }
+    .lux-nav { gap: 12px; flex-wrap: wrap; justify-content: center; }
+    .lux-nav a { font-size: 13px; }
+    .header-actions { width: 100%; justify-content: center; flex-wrap: wrap; gap: 10px; }
+    .user-menu { text-align: center; }
+
+    .header-cat-nav { gap: 8px; }
+    .header-cat-nav a { padding: 4px 11px; font-size: 11.5px; }
+
+    .lux-hero, .lux-hero-overlay { min-height: 300px; }
+    .lux-hero { margin-bottom: 32px; }
+    .lux-hero-overlay h2 { font-size: 1.35rem; padding: 0 10px; }
+    .lux-hero-overlay p { font-size: 0.88rem; line-height: 1.7; }
+    .lux-btn-solid, .lux-btn-outline { padding: 10px 22px; font-size: 13px; }
+
+    .cat-section { margin-bottom: 40px; padding: 0 14px; }
+    .cat-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .cat-card span { font-size: 13px; }
+
+    .daily-discount-section {
+        margin: 0 12px 40px 12px;
+        padding: 24px 15px;
+        gap: 18px;
+    }
+    .discount-right { flex: 1 1 100%; text-align: center; }
+    .discount-right h2 { font-size: 1.45rem; }
+    .discount-cards-wrap { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .discount-card { padding: 10px; }
+    .discount-card img { height: 95px; }
+    .discount-card h4 { font-size: 11.5px; }
+    .discount-prices span { font-size: 11.5px; }
+
+    .best-sellers-section { padding: 0 12px; margin-bottom: 40px; }
+    .section-header-row h2 { font-size: 1.2rem; }
+    .filter-pills { gap: 7px; }
+    .filter-pills a { padding: 6px 13px; font-size: 12px; }
+
+    .products-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+    }
+    .product-card { padding: 10px; border-radius: 13px; }
+    .product-card img { height: 130px; }
+    .product-card h3 { font-size: 0.84rem; }
+    .card-rating { font-size: 11px; }
+    .product-card .price { font-size: 13px; }
+    .old-price { font-size: 11px; }
+    .installment-text { font-size: 10px; margin-bottom: 8px; }
+    .btn-add-cart { padding: 8px 6px; font-size: 11.5px; border-radius: 8px; }
+    .card-badges { top: 16px; right: 16px; }
+    .badge-discount, .badge-new { font-size: 10px; padding: 2px 6px; }
+
+    .promo-duo { padding: 0 12px; gap: 14px; margin-bottom: 40px; }
+    .promo-banner { height: 165px; padding: 16px; }
+    .promo-text h3 { font-size: 1.05rem; }
+
     .form-row { flex-direction: column; gap: 0; }
-    .product-detail { flex-direction: column; padding: 15px; }
+    .product-detail { flex-direction: column; padding: 16px; margin: 16px auto; gap: 20px; }
     .spec-row { flex-direction: column; }
     .spec-title { width: 100%; margin-bottom: 5px; }
-    table, thead, tbody, th, td, tr { display: block; }
-    thead tr { position: absolute; top: -9999px; left: -9999px; }
-    tr { border: 1px solid #ccc; margin-bottom: 10px; border-radius: 10px; background: white; }
-    td { border: none; border-bottom: 1px solid #eee; position: relative; padding-right: 50%; text-align: right; }
+
+    .container, .form-container { margin: 16px auto; padding: 16px; }
+    .container table { display: block; overflow-x: auto; white-space: nowrap; }
+
+    .footer-container { gap: 22px; }
+    .footer-section { min-width: 140px; }
 }
