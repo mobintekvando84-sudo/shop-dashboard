@@ -126,8 +126,10 @@ function escapeHtml(str) {
 
 function renderStockBadge(stock) {
     const s = parseInt(stock);
-    if (!isNaN(s) && s <= 0) return `<span class="stock-badge stock-out">ناموجود</span>`;
-    if (!isNaN(s) && s > 0 && s <= 5) return `<span class="stock-badge stock-low">فقط ${s} عدد باقی‌مانده</span>`;
+   if (!isNaN(s) && s > 0 && s <= 5) {
+    return `<span class="stock-badge stock-low">فقط ${s.toLocaleString('fa-IR')} عدد باقی‌مانده</span>`;
+}
+
     return `<span class="stock-badge stock-in">موجود در انبار</span>`;
 }
 
@@ -166,7 +168,11 @@ function renderWishlistBtn(productId, inWishlist) {
     return `<button type="button" onclick="toggleWishlist(${productId}, this)" class="wish-btn ${inWishlist ? 'active' : ''}" title="علاقه‌مندی‌ها">${inWishlist ? '❤️' : '🤍'}</button>`;
 }
 
-const META_HEAD = `<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">`;
+const META_HEAD = `
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" href="/images/logo.png">
+`;
 
 // ==================== هدر و فوتر ====================
 function getHeader(req) {
@@ -188,10 +194,15 @@ function getHeader(req) {
         </div>
         <header class="lux-header">
             <div class="header-top">
-                <div class="logo">
-                    <h1>🌹 Rose Shop</h1>
-                    <p>زیبایی شما، تخصص ماست</p>
-                </div>
+                <a href="/" class="logo" title="Rose Shop">
+    <span class="logo-badge">
+        <img src="/images/logo.png" alt="Rose Shop" class="brand-logo-img">
+    </span>
+    <div class="logo-text">
+        <h1>Rose Shop</h1>
+        <p>آرایشی، اکسسوری و فانتزی‌جات دخترونه</p>
+    </div>
+</a
                 <nav class="lux-nav">
                     <a href="/">صفحه اصلی</a>
                     <a href="/#categories">دسته‌بندی</a>
@@ -282,12 +293,28 @@ function renderStaticPage(req, res, title, content) {
 
 // ==================== صفحات ثابت و پشتیبانی ====================
 app.get('/about', (req, res) => {
-    renderStaticPage(req, res, 'درباره ما', '<p>به Rose Shop خوش آمدید. ما با هدف ارائه بهترین و باکیفیت‌ترین محصولات آرایشی و بهداشتی از برندهای معتبر داخلی و خارجی فعالیت خود را آغاز کرده‌ایم. رضایت شما، بزرگترین افتخار ماست.</p>');
+    renderStaticPage(req, res, 'درباره ما',
+        '<p style="margin-bottom:15px;">به <strong>Rose Shop</strong> خوش آمدید؛ مقصدی تخصصی برای زیبایی، طراوت و مراقبت از پوست و موی شما.</p>' +
+        '<p style="margin-bottom:15px;">ما با هدف ارائه بهترین و باکیفیت‌ترین محصولات آرایشی و بهداشتی از برندهای معتبر داخلی و خارجی فعالیت خود را آغاز کرده‌ایم. تمامی کالاهای عرضه‌شده در Rose Shop دارای <strong>ضمانت اصالت</strong> بوده و پیش از ارسال، از نظر سلامت و کیفیت بررسی می‌شوند.</p>' +
+        '<p style="margin-bottom:15px;">تیم ما با شناخت دقیق نیازهای بازار ایران، محصولاتی را گردآوری کرده است که واقعاً پاسخگوی نیاز پوست‌های مختلف باشند. از سرم‌های تخصصی و ضدآفتاب‌ها تا محصولات آرایشی و عطرهای لوکس، همه در یک مجموعه جمع شده‌اند.</p>' +
+        '<p>رضایت شما بزرگ‌ترین افتخار ماست. اگر در انتخاب محصول یا روتین مراقبتی خود به مشاوره نیاز دارید، تیم پشتیبانی Rose Shop همیشه آماده راهنمایی رایگان شماست.</p>'
+    );
 });
 
+
 app.get('/terms', (req, res) => {
-    renderStaticPage(req, res, 'قوانین و مقررات', '<p>استفاده از خدمات Rose Shop به معنای پذیرش قوانین زیر است:</p><ul style="margin-top:15px; line-height:2;"><li>تمامی محصولات دارای ضمانت اصالت هستند.</li><li>ارسال سفارشات پس از تایید پرداخت انجام می‌شود.</li><li>در صورت وجود مشکل در کالا، تا ۷ روز امکان مرجوعی وجود دارد.</li></ul>');
+    renderStaticPage(req, res, 'قوانین و مقررات',
+        '<p style="margin-bottom:12px;">استفاده از خدمات و خرید از <strong>Rose Shop</strong> به معنای پذیرش قوانین زیر است:</p>' +
+        '<ul style="margin-top:15px; line-height:2; padding-right:20px;">' +
+        '<li><strong>اصالت کالا:</strong> تمامی محصولات دارای ضمانت اصالت هستند و در صورت اثبات خلاف آن، مبلغ سفارش به‌طور کامل بازگردانده می‌شود.</li>' +
+        '<li><strong>ثبت سفارش و ارسال:</strong> سفارش‌ها پس از تایید پرداخت و در زمان تقریبی ۲ تا ۴ روز کاری به سراسر کشور ارسال می‌شوند.</li>' +
+        '<li><strong>شرایط مرجوعی:</strong> در صورت وجود مشکل در کالا (مغایرت یا آسیب‌دیدگی)، تا ۷ روز پس از دریافت، امکان مرجوعی وجود دارد؛ مشروط بر اینکه بسته‌بندی سلامت خود را حفظ کرده باشد.</li>' +
+        '<li><strong>حفظ اطلاعات:</strong> اطلاعات شخصی و آدرس خریداران صرفاً برای ارسال سفارش استفاده شده و نزد Rose Shop محفوظ می‌ماند.</li>' +
+        '<li><strong>تغییر قیمت‌ها:</strong> قیمت محصولات ممکن است بر اساس نرخ روز و تخفیفات فصلی به‌روزرسانی شود.</li>' +
+        '</ul>'
+    );
 });
+
 
 app.get('/contact', (req, res) => {
     res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head>${META_HEAD}<title>تماس با ما و پشتیبانی</title><link rel="stylesheet" href="/style.css"></head><body>
