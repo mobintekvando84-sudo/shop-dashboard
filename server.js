@@ -15,9 +15,29 @@ const port = process.env.PORT || 3000;
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'shop.db');
 const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, 'public', 'uploads');
 
-if (process.env.DB_PATH && !fs.existsSync(process.env.DB_PATH) && fs.existsSync(path.join(__dirname, 'shop.db'))) {
-    try { fs.copyFileSync(path.join(__dirname, 'shop.db'), process.env.DB_PATH); } catch (e) { console.error(e); }
+// کپی هوشمند دیتابیس اصلی در صورت خالی بودن دیتابیس آنلاین
+const defaultDbPath = path.join(__dirname, 'shop.db');
+if (DB_PATH !== defaultDbPath && fs.existsSync(defaultDbPath)) {
+    let shouldCopy = false;
+    if (!fs.existsSync(DB_PATH)) {
+        shouldCopy = true;
+    } else {
+        try {
+            const stat = fs.statSync(DB_PATH);
+            const defStat = fs.statSync(defaultDbPath);
+            if (stat.size < 35000 && defStat.size > stat.size) {
+                shouldCopy = true;
+            }
+        } catch (e) { console.error(e); }
+    }
+    if (shouldCopy) {
+        try {
+            fs.copyFileSync(defaultDbPath, DB_PATH);
+            console.log('✅ shop.db اصلی به مسیر DB_PATH کپی شد.');
+        } catch (e) { console.error(e); }
+    }
 }
+
 if (!fs.existsSync(UPLOAD_DIR)) {
     try { fs.mkdirSync(UPLOAD_DIR, { recursive: true }); } catch (e) { console.error(e); }
 }
@@ -38,7 +58,7 @@ app.use(session({
     saveUninitialized: true
 }));
 
-// سبد خرید شخصی برای هر کاربر (بر اساس Session)
+// سبد خرید شخصی برای هر کاربر بر اساس Session
 function getCart(req) {
     if (!req.session.cart) req.session.cart = [];
     return req.session.cart;
@@ -81,7 +101,6 @@ db.run(`UPDATE products SET stock = 10 WHERE stock IS NULL OR stock = 0`, (err) 
 db.run(`CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, email TEXT UNIQUE, password TEXT)`);
 db.run(`CREATE TABLE IF NOT EXISTS reviews (id INTEGER PRIMARY KEY AUTOINCREMENT, product_id INTEGER, user_id INTEGER, user_name TEXT, rating INTEGER, comment TEXT, review_date DATETIME DEFAULT CURRENT_TIMESTAMP)`);
 
-// جداول فاز ۳
 db.run(`CREATE TABLE IF NOT EXISTS categories (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, sub_keywords TEXT, image_file TEXT, fallback_url TEXT, link_type TEXT DEFAULT 'category', sort_order INTEGER DEFAULT 0)`);
 db.run(`CREATE TABLE IF NOT EXISTS wishlist (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, product_id INTEGER, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, UNIQUE(user_id, product_id))`);
 db.run(`CREATE TABLE IF NOT EXISTS support_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, contact TEXT, subject TEXT, message TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, is_read INTEGER DEFAULT 0)`);
@@ -123,13 +142,10 @@ db.get(`SELECT COUNT(*) as cnt FROM categories`, (e, r) => {
 function escapeHtml(str) {
     return String(str ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
-
 function renderStockBadge(stock) {
     const s = parseInt(stock);
-   if (!isNaN(s) && s > 0 && s <= 5) {
-    return `<span class="stock-badge stock-low">فقط ${s.toLocaleString('fa-IR')} عدد باقی‌مانده</span>`;
-}
-
+    if (!isNaN(s) && s <= 0) return `<span class="stock-badge stock-out">ناموجود</span>`;
+    if (!isNaN(s) && s > 0 && s <= 5) return `<span class="stock-badge stock-low">فقط ${s.toLocaleString('fa-IR')} عدد باقی‌مانده</span>`;
     return `<span class="stock-badge stock-in">موجود در انبار</span>`;
 }
 
@@ -168,64 +184,129 @@ function renderWishlistBtn(productId, inWishlist) {
     return `<button type="button" onclick="toggleWishlist(${productId}, this)" class="wish-btn ${inWishlist ? 'active' : ''}" title="علاقه‌مندی‌ها">${inWishlist ? '❤️' : '🤍'}</button>`;
 }
 
-const META_HEAD = `
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" type="image/png" href="/images/logo.png">
-`;
+const META_HEAD = `<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="icon" type="image/png" href="/images/logo.png"><meta name="description" content="فروشگاه اینترنتی Rose Shop | خرید آنلاین لوازم آرایشی، بهداشتی، اکسسوری و فانتزی‌جات دخترونه با ضمانت اصالت کالا">`;
 
-// ==================== هدر و فوتر ====================
+// ==================== هدر و منوی کشویی (الهام از سرمه) ====================
 function getHeader(req) {
     const cart = getCart(req);
     let userMenu = req.session.user
-        ? `<div class="user-menu"><span>سلام، ${escapeHtml(req.session.user.name)}</span><br><a href="/wishlist">علاقه‌مندی‌ها ❤️</a> | <a href="/my-orders">سوابق خرید</a> | <a href="/logout">خروج</a></div>`
-        : `<a href="/login" class="user-menu">ورود / ثبت‌نام</a>`;
+        ? `<a href="/my-orders" class="hdr-icon-btn user-logged" title="حساب کاربری (${escapeHtml(req.session.user.name)})">👤</a>`
+        : `<a href="/login" class="hdr-icon-btn" title="ورود / ثبت‌نام">👤</a>`;
 
     const searchQuery = req.query.q || '';
     const currentCategory = req.query.category || '';
-    const discountFilter = req.query.discount === '1';
 
-    const navCats = (cachedCategories.length > 0 ? cachedCategories : defaultCategories.map((c, i) => ({ id: i, name: c[0], sub_keywords: c[1], link_type: c[5] })))
-        .slice(0, 4).map(c => `<a href="${c.link_type === 'brand' ? '/?brand=1#products' : '/?category=' + encodeURIComponent(c.name) + '#products'}">${escapeHtml(c.name)}</a>`).join('');
+    // ساخت دسته‌بندی‌های آکاردئونی داخل منوی کشویی
+    const catsList = cachedCategories.length > 0 ? cachedCategories : defaultCategories.map((c, i) => ({
+        id: i, name: c[0], sub_keywords: c[1], link_type: c[5]
+    }));
+
+    const drawerCatsHTML = catsList.map(c => {
+        if (c.link_type === 'brand') {
+            return `<a href="/?brand=1#products" class="drawer-link">${escapeHtml(c.name)}</a>`;
+        }
+        const catUrl = `/?category=${encodeURIComponent(c.name)}#products`;
+        if (!c.sub_keywords || !c.sub_keywords.trim()) {
+            return `<a href="${catUrl}" class="drawer-link">${escapeHtml(c.name)}</a>`;
+        }
+        const subs = c.sub_keywords.split('|').map(k => k.trim()).filter(Boolean);
+        const subsHTML = subs.map(k =>
+            `<a href="/?category=${encodeURIComponent(c.name)}&sub=${encodeURIComponent(k)}#products">${escapeHtml(k)}</a>`
+        ).join('');
+        return `
+            <div class="drawer-cat-item">
+                <div class="drawer-cat-row">
+                    <a href="${catUrl}" class="drawer-cat-title">${escapeHtml(c.name)}</a>
+                    <button type="button" class="drawer-cat-toggle" onclick="toggleDrawerCat(this)" aria-label="باز کردن زیرشاخه">⌄</button>
+                </div>
+                <div class="drawer-sub-list">
+                    <a href="${catUrl}">همه ${escapeHtml(c.name)}</a>
+                    ${subsHTML}
+                </div>
+            </div>
+        `;
+    }).join('');
 
     return `
         <div class="announcement-bar">
             <span>🚚 ارسال رایگان برای خرید بالای ۵۰۰,۰۰۰ تومان | 💳 پرداخت قسطی در ۴ قسط بدون بهره</span>
         </div>
+
         <header class="lux-header">
-            <div class="header-top">
+            <div class="header-top clean-header">
+                <!-- سمت راست در RTL: دکمه سه خط -->
+                <div class="hdr-right">
+                    <button type="button" class="hamburger-btn" onclick="openDrawer()" aria-label="منوی اصلی">
+                        <span></span><span></span><span></span>
+                    </button>
+                </div>
+
+                <!-- وسط: لوگوی برند -->
                 <a href="/" class="logo" title="Rose Shop">
-    <span class="logo-badge">
-        <img src="/images/logo.png" alt="Rose Shop" class="brand-logo-img">
-    </span>
-    <div class="logo-text">
-        <h1>Rose Shop</h1>
-        <p>آرایشی، اکسسوری و فانتزی‌جات دخترونه</p>
-    </div>
-</a
-                <nav class="lux-nav">
-                    <a href="/">صفحه اصلی</a>
-                    <a href="/#categories">دسته‌بندی</a>
-                    <a href="/?discount=1#products">تخفیفات</a>
-                    <a href="/track">پیگیری سفارش</a>
-                    <a href="/contact">تماس با ما</a>
-                    <a href="/about">درباره ما</a>
-                </nav>
-                <div class="header-actions">
+                    <span class="logo-badge">
+                        <img src="/images/logo.png" alt="Rose Shop" class="brand-logo-img" onerror="this.style.display='none'; this.parentElement.innerHTML='<span class=&quot;logo-fallback-rose&quot;>🌹</span>';">
+                    </span>
+                    <div class="logo-text">
+                        <h1>Rose Shop</h1>
+                        <p>آرایشی، اکسسوری و فانتزی‌جات دخترونه</p>
+                    </div>
+                </a>
+
+                <!-- سمت چپ در RTL: سبد خرید، علاقه‌مندی، کاربر -->
+                <div class="header-actions clean-actions">
                     ${userMenu}
-                    <a href="/cart" class="cart-btn">🛒 سبد خرید (<span id="cart-count">${cart.length}</span>)</a>
+                    <a href="/wishlist" class="hdr-icon-btn" title="علاقه‌مندی‌ها">❤️</a>
+                    <a href="/cart" class="cart-icon-box" title="سبد خرید">
+                        🛒 <span id="cart-count">${cart.length}</span>
+                    </a>
                 </div>
             </div>
-            <form action="/" method="GET" class="search-form">
+
+            <!-- نوار جستجوی تمیز (مثل سرمه) -->
+            <form action="/" method="GET" class="clean-search-form">
                 ${currentCategory ? `<input type="hidden" name="category" value="${escapeHtml(currentCategory)}">` : ''}
-                <input type="text" name="q" value="${escapeHtml(searchQuery)}" placeholder="جستجو در محصولات...">
-                <button type="submit">🔍</button></form>
-            <nav class="header-cat-nav">
-                <a href="/#products" class="${(!currentCategory && !discountFilter) ? 'active' : ''}">همه محصولات</a>
-                ${navCats}
-                <a href="/?discount=1#products" class="${discountFilter ? 'active' : ''}">تخفیف‌دارها</a>
-            </nav>
+                <input type="text" name="q" value="${escapeHtml(searchQuery)}" placeholder="محصول مورد نظر را جستجو کنید...">
+                <button type="submit" aria-label="جستجو">🔍</button>
+            </form>
         </header>
+
+        <!-- پس‌زمینه تیره منوی کشویی -->
+        <div id="drawer-overlay" class="drawer-overlay" onclick="closeDrawer()"></div>
+
+        <!-- منوی کشویی کناری (Side Drawer) -->
+        <aside id="side-drawer" class="side-drawer" aria-hidden="true">
+            <div class="drawer-header">
+                <button type="button" class="drawer-close-btn" onclick="closeDrawer()" aria-label="بستن منو">✕</button>
+                <a href="/" class="drawer-logo" onclick="closeDrawer()">
+                    <img src="/images/logo.png" alt="Rose Shop" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-block';">
+                    <span class="drawer-logo-fallback" style="display:none;">🌹</span>
+                    <strong>Rose Shop</strong>
+                </a>
+            </div>
+
+            <nav class="drawer-nav">
+                <a href="/" class="drawer-link" onclick="closeDrawer()">صفحه نخست</a>
+                <a href="/#products" class="drawer-link" onclick="closeDrawer()">تمامی محصولات</a>
+                <a href="/?discount=1#products" class="drawer-link" onclick="closeDrawer()">🔥 تخفیفات روزانه</a>
+                <div class="drawer-divider"></div>
+                <div class="drawer-section-label">دسته‌بندی محصولات</div>
+                ${drawerCatsHTML}
+                <div class="drawer-divider"></div>
+                <a href="/track" class="drawer-link" onclick="closeDrawer()">📦 پیگیری سفارش</a>
+                <a href="/wishlist" class="drawer-link" onclick="closeDrawer()">❤️ علاقه‌مندی‌های من</a>
+                <a href="/my-orders" class="drawer-link" onclick="closeDrawer()">🧾 سوابق خرید</a>
+                <div class="drawer-divider"></div>
+                <a href="/about" class="drawer-link" onclick="closeDrawer()">درباره ما</a>
+                <a href="/contact" class="drawer-link" onclick="closeDrawer()">تماس با ما</a>
+                <a href="/terms" class="drawer-link" onclick="closeDrawer()">قوانین و مقررات</a>
+            </nav>
+
+            <div class="drawer-footer">
+                <div>📞 پشتیبانی: ۰۲۱-۱۲۳۴۵۶۷۸</div>
+                <div style="margin-top:6px; font-size:11.5px;">ساعات پاسخگویی: شنبه تا پنجشنبه ۹ الی ۱۸</div>
+            </div>
+        </aside>
+
         <div id="toast-box" class="toast-box"></div>
     `;
 }
@@ -235,8 +316,11 @@ function getFooter() {
         <footer>
             <div class="footer-container">
                 <div class="footer-section">
-                    <h3>🌹 Rose Shop</h3>
-                    <p>زیبایی شما، تخصص ماست. ارائه‌دهنده بهترین محصولات آرایشی و بهداشتی با ضمانت اصالت کالا و ارسال سریع به سراسر کشور.</p>
+                    <h3 style="display:flex; align-items:center; gap:8px;">
+                        <img src="/images/logo.png" alt="Rose Shop" style="width:36px; height:36px; border-radius:50%; object-fit:cover; border:2px solid rgba(255,255,255,0.3);" onerror="this.style.display='none';">
+                        Rose Shop
+                    </h3>
+                    <p>زیبایی شما، تخصص ماست. ارائه‌دهنده بهترین محصولات آرایشی، بهداشتی و اکسسوری با ضمانت اصالت کالا و ارسال سریع به سراسر کشور.</p>
                 </div>
                 <div class="footer-section">
                     <h3>دسترسی سریع</h3>
@@ -269,17 +353,35 @@ function getFooter() {
                 <p>&copy; 2026 Rose Shop. تمامی حقوق محفوظ است.</p>
             </div>
         </footer>
+
         <div class="support-floating">
             <a href="https://wa.me/989121234567" target="_blank" class="support-btn wa" title="واتساپ">💬</a>
             <a href="https://t.me/roseshop_support" target="_blank" class="support-btn tg" title="تلگرام">✈️</a>
             <a href="/contact" class="support-btn call" title="پشتیبانی و تماس">📞</a>
         </div>
+
+        <script>
+        function openDrawer() {
+            document.getElementById('side-drawer').classList.add('open');
+            document.getElementById('drawer-overlay').classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+        function closeDrawer() {
+            document.getElementById('side-drawer').classList.remove('open');
+            document.getElementById('drawer-overlay').classList.remove('show');
+            document.body.style.overflow = '';
+        }
+        function toggleDrawerCat(btn) {
+            const item = btn.closest('.drawer-cat-item');
+            if (item) item.classList.toggle('expanded');
+        }
+        </script>
     `;
 }
 
 function renderStaticPage(req, res, title, content) {
-    res.send(`
-        <!DOCTYPE html><html lang="fa" dir="rtl"><head>${META_HEAD}<title>${title} - Rose Shop</title><link rel="stylesheet" href="/style.css"></head><body>
+    res.send(
+        `<!DOCTYPE html><html lang="fa" dir="rtl"><head>${META_HEAD}<title>${title} - Rose Shop</title><link rel="stylesheet" href="/style.css"></head><body>
             ${getHeader(req)}
             <div class="container" style="max-width:800px; margin-top:50px; margin-bottom:50px; min-height: 50vh;">
                 <h2 style="color:#4b1526; margin-bottom: 20px; text-align: center;">${title}</h2>
@@ -287,8 +389,8 @@ function renderStaticPage(req, res, title, content) {
                 <div style="text-align:center; margin-top:40px;"><a href="/" class="btn btn-plum" style="display:inline-block; width:auto; padding:10px 30px;">بازگشت به فروشگاه</a></div>
             </div>
             ${getFooter()}
-        </body></html>
-    `);
+        </body></html>`
+    );
 }
 
 // ==================== صفحات ثابت و پشتیبانی ====================
@@ -300,7 +402,6 @@ app.get('/about', (req, res) => {
         '<p>رضایت شما بزرگ‌ترین افتخار ماست. اگر در انتخاب محصول یا روتین مراقبتی خود به مشاوره نیاز دارید، تیم پشتیبانی Rose Shop همیشه آماده راهنمایی رایگان شماست.</p>'
     );
 });
-
 
 app.get('/terms', (req, res) => {
     renderStaticPage(req, res, 'قوانین و مقررات',
@@ -314,7 +415,6 @@ app.get('/terms', (req, res) => {
         '</ul>'
     );
 });
-
 
 app.get('/contact', (req, res) => {
     res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head>${META_HEAD}<title>تماس با ما و پشتیبانی</title><link rel="stylesheet" href="/style.css"></head><body>
@@ -353,7 +453,7 @@ app.post('/contact', (req, res) => {
 
 // ==================== بخش کاربران ====================
 app.get('/register', (req, res) => {
-    res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head>${META_HEAD}<title>ثبت‌نام</title><link rel="stylesheet" href="/style.css"><style>body{display:flex; justify-content:center; align-items:center; height:100vh;}</style></head><body><div class="form-container" style="width: 350px;"><h2 style="text-align:center; margin-bottom:20px;">ثبت‌نام در Rose Shop</h2><form action="/register" method="POST" style="display:flex; flex-direction:column; gap:15px;"><input type="text" name="name" placeholder="نام و نام خانوادگی" required><input type="email" name="email" placeholder="ایمیل" required><input type="password" name="password" placeholder="رمز عبور" required><button type="submit" class="btn btn-plum">ثبت‌نام</button><p style="text-align:center; font-size:14px;">حساب دارید؟ <a href="/login" style="color:#6b1d35;">وارد شوید</a></p></form></div></body></html>`);
+    res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head>${META_HEAD}<title>ثبت‌نام</title><link rel="stylesheet" href="/style.css"><style>body{display:flex; justify-content:center; align-items:center; min-height:100vh;}</style></head><body><div class="form-container" style="width: 350px;"><h2 style="text-align:center; margin-bottom:20px;">ثبت‌نام در Rose Shop</h2><form action="/register" method="POST" style="display:flex; flex-direction:column; gap:15px;"><input type="text" name="name" placeholder="نام و نام خانوادگی" required><input type="email" name="email" placeholder="ایمیل" required><input type="password" name="password" placeholder="رمز عبور" required><button type="submit" class="btn btn-plum">ثبت‌نام</button><p style="text-align:center; font-size:14px;">حساب دارید؟ <a href="/login" style="color:#6b1d35;">وارد شوید</a></p></form></div></body></html>`);
 });
 
 app.post('/register', (req, res) => {
@@ -368,7 +468,7 @@ app.post('/register', (req, res) => {
 });
 
 app.get('/login', (req, res) => {
-    res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head>${META_HEAD}<title>ورود</title><link rel="stylesheet" href="/style.css"><style>body{display:flex; justify-content:center; align-items:center; height:100vh;}</style></head><body><div class="form-container" style="width: 350px;"><h2 style="text-align:center; margin-bottom:20px;">ورود به Rose Shop</h2><form action="/login" method="POST" style="display:flex; flex-direction:column; gap:15px;"><input type="email" name="email" placeholder="ایمیل" required><input type="password" name="password" placeholder="رمز عبور" required><button type="submit" class="btn btn-plum">ورود</button><p style="text-align:center; font-size:14px;">حساب ندارید؟ <a href="/register" style="color:#6b1d35;">ثبت‌نام کنید</a></p></form></div></body></html>`);
+    res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head>${META_HEAD}<title>ورود</title><link rel="stylesheet" href="/style.css"><style>body{display:flex; justify-content:center; align-items:center; min-height:100vh;}</style></head><body><div class="form-container" style="width: 350px;"><h2 style="text-align:center; margin-bottom:20px;">ورود به Rose Shop</h2><form action="/login" method="POST" style="display:flex; flex-direction:column; gap:15px;"><input type="email" name="email" placeholder="ایمیل" required><input type="password" name="password" placeholder="رمز عبور" required><button type="submit" class="btn btn-plum">ورود</button><p style="text-align:center; font-size:14px;">حساب ندارید؟ <a href="/register" style="color:#6b1d35;">ثبت‌نام کنید</a></p></form></div></body></html>`);
 });
 
 app.post('/login', (req, res) => {
@@ -495,6 +595,7 @@ app.get('/', (req, res) => {
 
     let sql = `SELECT * FROM products WHERE 1=1`;
     let params = [];
+
     if (searchQuery) {
         sql += ` AND (title LIKE ? OR description LIKE ? OR brand LIKE ?)`;
         params.push(`%${searchQuery}%`, `%${searchQuery}%`, `%${searchQuery}%`);
@@ -621,9 +722,8 @@ app.get('/', (req, res) => {
                     <span>🔎 فیلتر فعال: <strong>${activeFilters.join(' | ')}</strong> (${rows.length} محصول)</span>
                     <a href="/#products" class="clear-filter-btn">حذف فیلتر ✕</a>
                 </div>
-             ` : '';
+            ` : '';
 
-            // دریافت آخرین نظرات واقعی برای نمایش در صفحه اصلی
             db.all(`SELECT r.*, p.title as product_title FROM reviews r LEFT JOIN products p ON r.product_id = p.id ORDER BY r.id DESC LIMIT 4`, [], (revErr, latestReviews) => {
                 let reviewsSectionHTML = '';
                 if (!revErr && latestReviews && latestReviews.length > 0) {
@@ -758,8 +858,8 @@ app.get('/product/:id', (req, res) => {
     const productId = req.params.id;
     db.get(`SELECT * FROM products WHERE id = ?`, [productId], (err, product) => {
         if (err || !product) {
-            return res.status(404).send(`
-                <!DOCTYPE html><html lang="fa" dir="rtl"><head>${META_HEAD}<title>محصول یافت نشد</title><link rel="stylesheet" href="/style.css"></head><body>
+            return res.status(404).send(
+                `<!DOCTYPE html><html lang="fa" dir="rtl"><head>${META_HEAD}<title>محصول یافت نشد</title><link rel="stylesheet" href="/style.css"></head><body>
                     ${getHeader(req)}
                     <div class="container" style="max-width:600px; text-align:center; margin-top:60px; margin-bottom:60px;">
                         <h2 style="color:#4b1526; margin-bottom:15px;">محصول مورد نظر یافت نشد!</h2>
@@ -767,8 +867,8 @@ app.get('/product/:id', (req, res) => {
                         <a href="/" class="btn btn-plum" style="display:inline-block; width:auto; padding:10px 30px;">بازگشت به فروشگاه</a>
                     </div>
                     ${getFooter()}
-                </body></html>
-            `);
+                </body></html>`
+            );
         }
         const imageUrl = product.image_url ? escapeHtml(product.image_url) : 'https://placehold.co/400x300/f9e8ed/4b1526?text=Rose+Shop';
         const isOut = product.stock !== null && product.stock !== undefined && parseInt(product.stock) <= 0;
@@ -783,8 +883,8 @@ app.get('/product/:id', (req, res) => {
                     reviewsHTML += `<div style="background: #fdf2f8; padding: 15px; border-radius: 10px; margin-bottom: 15px;"><div style="display: flex; justify-content: space-between; margin-bottom: 10px;"><strong>${escapeHtml(r.user_name)}</strong><span style="color: #f59e0b;">${starsStr}</span></div><p style="color: #4a5568;">${formattedComment}</p><small style="color: gray; display: block; margin-top: 10px;">${r.review_date}</small></div>`;
                 });
 
-                let reviewFormHTML = req.session.user ?
-                    `<div style="margin-top: 30px; background: white; padding: 20px; border-radius: 10px; border: 1px solid #eee;">
+                let reviewFormHTML = req.session.user ? `
+                    <div style="margin-top: 30px; background: white; padding: 20px; border-radius: 10px; border: 1px solid #eee;">
                         <h3 style="color: #4b1526; margin-bottom: 15px;">ثبت نظر و امتیاز</h3>
                         <form action="/product/${product.id}/review" method="POST" style="display: flex; flex-direction: column; gap: 15px;">
                             <div><label>امتیاز شما:</label><select name="rating" required style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #ccc;"><option value="5">⭐⭐⭐⭐⭐ (عالی)</option><option value="4">⭐⭐⭐⭐ (خوب)</option><option value="3">⭐⭐⭐ (متوسط)</option><option value="2">⭐⭐ (ضعیف)</option><option value="1">⭐ (خیلی ضعیف)</option></select></div>
@@ -823,7 +923,8 @@ app.get('/product/:id', (req, res) => {
                                 : `<button onclick="addToCart(${product.id}, this)" class="btn btn-plum" style="font-size: 18px; padding: 15px; margin-top: auto;">🛒 افزودن به سبد خرید</button>`
                             }
                         </div>
-                    </div><div class="container" style="max-width: 1000px; margin-bottom: 50px;">
+                    </div>
+                    <div class="container" style="max-width: 1000px; margin-bottom: 50px;">
                         <h2 style="color: #4b1526; margin-bottom: 20px;">💬 نظرات مشتریان</h2>
                         ${reviewsHTML}
                         ${reviewFormHTML}
@@ -900,7 +1001,8 @@ app.post('/product/:id/review', (req, res) => {
             });
         });
 });
-// ==================== سبد خرید و پرداخت (سبد شخصی هر کاربر) ====================
+
+// ==================== سبد خرید و پرداخت ====================
 app.post('/api/cart', (req, res) => {
     const productId = req.body.productId;
     db.get(`SELECT stock FROM products WHERE id = ?`, [productId], (err, row) => {
@@ -1001,6 +1103,7 @@ app.post('/admin/login', (req, res) => {
         res.send(`<body>${getHeader(req)}<h1 style="text-align:center; margin-top:50px; color:red; font-family:tahoma;">نام کاربری یا رمز اشتباه است!</h1>${getFooter()}</body>`);
     }
 });
+
 // ==================== مدیریت دسته‌بندی‌ها و پیام‌ها ====================
 app.get('/admin/categories', (req, res) => {
     db.all(`SELECT * FROM categories ORDER BY sort_order ASC, id ASC`, [], (err, cats) => {
@@ -1041,6 +1144,7 @@ app.post('/admin/categories/add', (req, res) => {
         refreshCaches(() => res.redirect('/admin/categories'));
     });
 });
+
 app.get('/admin/categories/edit/:id', (req, res) => {
     db.get(`SELECT * FROM categories WHERE id = ?`, [req.params.id], (err, c) => {
         if (err || !c) return res.status(404).send('دسته‌بندی پیدا نشد');
@@ -1080,14 +1184,15 @@ app.get('/admin/messages', (req, res) => {
         res.send(`<!DOCTYPE html><html lang="fa" dir="rtl"><head>${META_HEAD}<title>پیام‌های پشتیبانی</title><link rel="stylesheet" href="/style.css"></head><body>${getHeader(req)}<div class="container" style="max-width:1100px; margin-bottom:50px;"><h2 style="text-align:center; margin-bottom:20px;">📨 پیام‌های پشتیبانی و تماس</h2><table><thead><tr><th>کد</th><th>فرستنده</th><th>موضوع</th><th>متن پیام</th><th>تاریخ</th><th>عملیات</th></tr></thead><tbody>${html}</tbody></table><div style="text-align:center; margin-top:20px;"><a href="/admin" class="btn btn-plum" style="display:inline-block; width:auto; padding:10px 30px;">بازگشت به داشبورد</a></div></div>${getFooter()}</body></html>`);
     });
 });
+
 app.get('/admin/messages/delete/:id', (req, res) => {
     db.run(`DELETE FROM support_messages WHERE id = ?`, [req.params.id], () => res.redirect('/admin/messages'));
 });
 
 // ==================== سیستم هوش مصنوعی ====================
 app.get('/admin/ai-generator', (req, res) => {
-    res.send(`
-        <!DOCTYPE html><html lang="fa" dir="rtl"><head>${META_HEAD}<title>سیستم زیبا محتوا</title>
+    res.send(
+        `<!DOCTYPE html><html lang="fa" dir="rtl"><head>${META_HEAD}<title>سیستم زیبا محتوا</title>
         <link rel="stylesheet" href="/style.css">
         <style>body{display:flex; flex-direction:column; min-height:100vh;} .form-container{margin: auto; max-height: 90vh; overflow-y: auto; width: 600px;}</style></head>
         <body>
@@ -1110,8 +1215,8 @@ app.get('/admin/ai-generator', (req, res) => {
                 </form>
             </div>
             ${getFooter()}
-        </body></html>
-    `);
+        </body></html>`
+    );
 });
 
 app.post('/admin/ai-generator', async (req, res) => {
@@ -1164,8 +1269,8 @@ app.post('/admin/api/generate-ai-content', async (req, res) => {
 // ==================== مدیریت محصولات ====================
 app.get('/admin/add-product', (req, res) => {
     const catsOptions = (cachedCategories.length > 0 ? cachedCategories : []).map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
-    res.send(`
-        <!DOCTYPE html><html lang="fa" dir="rtl"><head>${META_HEAD}<title>افزودن محصول</title>
+    res.send(
+        `<!DOCTYPE html><html lang="fa" dir="rtl"><head>${META_HEAD}<title>افزودن محصول</title>
         <link rel="stylesheet" href="/style.css">
         <style>body{display:flex; flex-direction:column; min-height:100vh;} .form-container{margin: auto; max-height: 90vh; overflow-y: auto; width: 500px;}</style></head>
         <body>
@@ -1191,8 +1296,8 @@ app.get('/admin/add-product', (req, res) => {
                 </form>
             </div>
             ${getFooter()}
-        </body></html>
-    `);
+        </body></html>`
+    );
 });
 
 app.post('/admin/add-product', upload.single('product_image'), (req, res) => {
